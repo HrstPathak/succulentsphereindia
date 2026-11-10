@@ -29,7 +29,7 @@ async function resolveProductByHandle(handle: string) {
   let product = null;
 
   try {
-    product = await fetchProductByHandle(handle, { bypassReviewCache: true });
+    product = await fetchProductByHandle(handle);
   } catch (error) {
     console.error("Failed to fetch product by handle:", error);
   }
@@ -113,6 +113,38 @@ export default async function ProductPage({ params }: { params: { handle?: strin
   const productFaqs = Array.isArray(product?.faqs) ? product.faqs : [];
   const productFaqJson = buildProductFaqStructuredData(product, `/products/${product.handle || handle}`);
 
+  // The detail client only needs these fields. In particular, don't serialize
+  // the raw Firestore record (updatedAt and exact stock counts change on every
+  // order) into the ISR payload when the visible state only changes at sold-out.
+  const detailProduct = {
+    id: product.id,
+    title: product.title,
+    handle: product.handle,
+    description: product.description,
+    descriptionHtml: product.descriptionHtml,
+    image: product.image,
+    imageAlt: product.imageAlt,
+    images: product.images,
+    imageAlts: product.imageAlts,
+    price: product.price,
+    compareAtPrice: product.compareAtPrice,
+    currency: product.currency,
+    available: product.available,
+    availability: product.availability,
+    status: product.status,
+    // ProductInfo only checks whether this value is zero. The exact count is
+    // private inventory data and made the page output change after every sale.
+    quantity: product.available ? 1 : 0,
+    badge: product.badge,
+    tags: product.tags,
+    type: product.type,
+    productType: product.productType,
+    category: product.category,
+    rating: product.rating,
+    reviewCount: product.reviewCount,
+    reviews: product.reviews,
+  };
+
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: toJsonLd(breadcrumbJson) }} />
@@ -138,10 +170,10 @@ export default async function ProductPage({ params }: { params: { handle?: strin
             </ol>
           </nav>
 
-          <UnifiedProductDetail product={product} />
+          <UnifiedProductDetail product={detailProduct} />
 
           <div className="mt-10">
-            <RecommendedProducts currentId={product.id} currentHandle={product.handle} currentProduct={product} collectionHandle="succulents" />
+            <RecommendedProducts currentId={product.id} currentHandle={product.handle} collectionHandle="succulents" />
           </div>
 
           {productFaqs.length > 0 ? (

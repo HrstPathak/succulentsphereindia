@@ -5,6 +5,7 @@ import { invalidateCatalogCache } from '@/lib/commerce';
 import { invalidateComboPages } from '@/lib/comboCache';
 import { invalidateAdminScopes } from '@/lib/admin-cache';
 import { invalidateProductCaches } from '@/lib/cache-invalidation';
+import { requireAdmin } from '@/lib/admin-auth';
 
 interface BulkUpdateRequest {
   updates: Array<{
@@ -15,6 +16,7 @@ interface BulkUpdateRequest {
 
 export async function POST(req: NextRequest) {
   try {
+    await requireAdmin();
     initializeFirebaseAdmin();
     const db = getFirestore();
 
@@ -30,6 +32,15 @@ export async function POST(req: NextRequest) {
     if (body.updates.length === 0) {
       return NextResponse.json(
         { error: 'No updates provided' },
+        { status: 400 }
+      );
+    }
+
+    // Firestore batches are limited to 500 writes; reject oversized requests
+    // before reading documents or building a batch.
+    if (body.updates.length > 500) {
+      return NextResponse.json(
+        { error: 'A maximum of 500 product updates can be sent at once.' },
         { status: 400 }
       );
     }
@@ -144,6 +155,9 @@ export async function POST(req: NextRequest) {
       cache,
     });
   } catch (error) {
+    if ((error as Error)?.message === 'UNAUTHENTICATED' || (error as Error)?.message === 'ADMIN_REQUIRED') {
+      return NextResponse.json({ error: 'Not found.' }, { status: 404 });
+    }
     console.error('Bulk update error:', error);
     return NextResponse.json(
       {

@@ -46,7 +46,7 @@ function cleanProductDescription(input: unknown, fallback: string): string {
  * and cannot return "Product Not Found" metadata because of a transient error.
  */
 async function resolveProductByHandle(handle: string) {
-  const product = await fetchProductByHandle(handle, { bypassReviewCache: true });
+  const product = await fetchProductByHandle(handle);
   if (product) return product;
 
   return mockProducts.find((p) => p.handle === handle) ?? null;

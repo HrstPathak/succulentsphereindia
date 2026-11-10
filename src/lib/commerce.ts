@@ -379,22 +379,17 @@ export async function fetchAllProductsList(options: ProductQueryOptions = {}) { 
  * Outside a React render (a script, a cron) `cache()` degrades to a plain
  * call, so behaviour is unchanged there.
  */
-const fetchProductByHandleCached = cache(async (handle: string, bypassReviewCache: boolean) => {
+const fetchProductByHandleCached = cache(async (handle: string) => {
   const snapshot = await getFirebaseDb().collection("products").where("handle", "==", handle).limit(1).get();
   if (snapshot.empty) return null;
   const doc = snapshot.docs[0]!;
-  const reviews = bypassReviewCache
-    ? await readReviewsFromFirestore(doc.id)
-    : await getReviewsForProduct(doc.id);
+  const reviews = await getReviewsForProduct(doc.id);
   return mapProduct(doc.id, doc.data(), reviews);
 });
 
-export async function fetchProductByHandle(
-  handleInput: unknown,
-  options: { bypassReviewCache?: boolean } = {},
-) {
+export async function fetchProductByHandle(handleInput: unknown) {
   const handle = normaliseHandle(handleInput); if (!handle) return null;
-  return fetchProductByHandleCached(handle, options.bypassReviewCache === true);
+  return fetchProductByHandleCached(handle);
 }
 export async function fetchProductsByIds(ids: string[]) {
   const uniqueIds = [...new Set(ids.map((id) => string(id).trim()).filter(Boolean))].slice(0, 30);
