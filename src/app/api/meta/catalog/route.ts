@@ -99,6 +99,17 @@ async function fetchProductsForFeed() {
   return snapshot.docs.map((doc) => ({ id: doc.id, ...(doc.data() || {}) }));
 }
 
+function productImageUrls(product: Record<string, any>) {
+  const images = (Array.isArray(product.images) ? product.images : [])
+    .map((image: unknown) => {
+      if (typeof image === "string") return image.trim();
+      if (image && typeof image === "object") return String((image as Record<string, unknown>).url || "").trim();
+      return "";
+    })
+    .filter(Boolean);
+  return [...new Set([String(product.image || "").trim(), ...images].filter(Boolean))];
+}
+
 /** Public Meta Commerce Manager data feed. Configure it as a scheduled URL feed. */
 export async function GET(request: Request) {
   const siteUrl = siteOrigin(request);
@@ -125,6 +136,13 @@ export async function GET(request: Request) {
   // Try to build a fresh feed. If Firestore fails, return stale cached data if available.
   try {
     const products = await fetchProductsForFeed();
+    const eligibleProducts = products
+      .filter((product: any) => !["draft", "archived", "unlisted"].includes(String(product.status || "").toLowerCase()))
+      .filter((product: any) => (product.handle || product.id) && (product.title || product.name) && productImageUrls(product).length);
+    const maxExtraImages = eligibleProducts.reduce(
+      (max: number, product: any) => Math.max(max, productImageUrls(product).length - 1),
+      0,
+    );
 
     const columns = [
       "id",
@@ -136,18 +154,14 @@ export async function GET(request: Request) {
       "sale_price",
       "link",
       "image_link",
-      "additional_image_link",
-      "additional_image_link_2",
-      "additional_image_link_3",
-      "additional_image_link_4",
+      ...Array.from({ length: maxExtraImages }, (_, index) =>
+        index === 0 ? "additional_image_link" : `additional_image_link_${index + 1}`,
+      ),
       "brand",
       "product_type",
     ];
 
-    const rows = products
-      .filter((product: any) => String(product.status || "").toLowerCase() !== "draft" && String(product.status || "").toLowerCase() !== "archived" && String(product.status || "").toLowerCase() !== "unlisted")
-      .filter((product: any) => (product.handle || product.id) && (product.title || product.name) && product.image)
-      .map((product: any) => {
+    const rows = eligibleProducts.map((product: any) => {
         const salePrice = Number(product.price);
         const mainPrice = Number(product.compareAtPrice ?? product.price);
         const soldOut = String(product.status || "").toLowerCase() === "sold out" || String(product.status || "").toLowerCase() === "out of stock" || product.available === false || Number(product.inventoryQuantity ?? product.quantity ?? 0) <= 0;
@@ -155,10 +169,7 @@ export async function GET(request: Request) {
         const displayPrice = Number.isFinite(mainPrice) && mainPrice > 0 ? mainPrice : salePrice;
         const discountedPrice = Number.isFinite(salePrice) && salePrice > 0 ? salePrice : displayPrice;
         const retailerId = normalizeRetailerId(product.handle || product.id || product.title || product.name);
-        const images = Array.isArray(product.images)
-          ? product.images.map((img) => typeof img === "string" ? img : img.url).filter(Boolean)
-          : [];
-        const extraImages = images.slice(1);
+        const images = productImageUrls(product);
 
         return [
           retailerId,
@@ -169,11 +180,8 @@ export async function GET(request: Request) {
           `${Number.isFinite(displayPrice) ? displayPrice.toFixed(2) : "0.00"} INR`,
           Number.isFinite(discountedPrice) && Number(product.compareAtPrice ?? 0) > 0 && discountedPrice < displayPrice ? `${discountedPrice.toFixed(2)} INR` : "",
           absoluteUrl(`/products/${encodeURIComponent(String(product.handle || product.id || ""))}`, siteUrl),
-          absoluteUrl(product.image, siteUrl),
-          absoluteUrl(extraImages[0] || "", siteUrl),
-          absoluteUrl(extraImages[1] || "", siteUrl),
-          absoluteUrl(extraImages[2] || "", siteUrl),
-          absoluteUrl(extraImages[3] || "", siteUrl),
+          absoluteUrl(images[0], siteUrl),
+          ...Array.from({ length: maxExtraImages }, (_, index) => absoluteUrl(images[index + 1] || "", siteUrl)),
           String(product.vendor || "Succulent Sphere"),
           String(product.productType || product.type || "Plants"),
         ].map(csv).join(",");
@@ -198,11 +206,15 @@ export async function GET(request: Request) {
 
     // As a last resort, serve a small fallback feed from bundled mock data so crawlers get a valid payload.
     try {
-      const fallbackRows = mockProducts
-        .slice(0, 50)
-        .map((product: any) => {
+      const fallbackProducts = mockProducts.slice(0, 50);
+      const maxExtraImages = fallbackProducts.reduce(
+        (max: number, product: any) => Math.max(max, productImageUrls(product).length - 1),
+        0,
+      );
+      const fallbackRows = fallbackProducts.map((product: any) => {
           const retailerId = normalizeRetailerId(product.handle || product.id || product.title || product.name);
           const inStock = product.available !== false;
+          const images = productImageUrls(product);
           return [
             retailerId,
             product.title || product.name || "",
@@ -212,11 +224,8 @@ export async function GET(request: Request) {
             `${Number.isFinite(Number(product.price)) ? Number(product.price).toFixed(2) : "0.00"} INR`,
             "",
             absoluteUrl(`/products/${encodeURIComponent(String(product.handle || product.id || ""))}`, siteUrl),
-            absoluteUrl(product.image, siteUrl),
-            "",
-            "",
-            "",
-            "",
+            absoluteUrl(images[0] || product.image, siteUrl),
+            ...Array.from({ length: maxExtraImages }, (_, index) => absoluteUrl(images[index + 1] || "", siteUrl)),
             String(product.productType || product.type || "Succulent Plant"),
             String(product.productType || product.type || "Plants"),
           ].map(csv).join(",");
@@ -231,6 +240,9 @@ export async function GET(request: Request) {
         "sale_price",
         "link",
         "image_link",
+        ...Array.from({ length: maxExtraImages }, (_, index) =>
+          index === 0 ? "additional_image_link" : `additional_image_link_${index + 1}`,
+        ),
         "brand",
         "product_type",
       ].join(","), ...fallbackRows].join("\n");
