@@ -676,9 +676,9 @@ export async function ensureFirebaseOrderForPayment(input: { razorpayOrderId: st
     }
   }
 
-  // Captured payments and explicit admin creation both create a shipment.
-  // Normal payment callbacks still wait for capture before allocating an AWB.
-  if (result.firebaseOrderId && (effectivePaymentStatus === "captured" || input.adminCreatePending)) {
+  // Captured payments, including payment confirmations made by the admin
+  // checkout action, create a shipment. Other callbacks wait for capture.
+  if (result.firebaseOrderId && effectivePaymentStatus === "captured") {
     try {
       result.shipment = await createAutomaticShipmentForOrder(result.firebaseOrderId, {
         orderNumber: result.orderNumber,
