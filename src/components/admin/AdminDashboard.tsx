@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import {
   BookOpenText,
@@ -200,6 +200,8 @@ export default function AdminDashboard({
   adminEmail: string;
   initialTab?: Tab;
 }) {
+  const router = useRouter();
+  const searchParams = useSearchParams();
   // The Command Center counters are a stored snapshot (one document read).
   // The four row collections are loaded per tab, on first open, and then held
   // in state so flipping back to a tab costs nothing.
@@ -229,6 +231,27 @@ export default function AdminDashboard({
   const [mail, setMail] = useState({ to: "", subject: "", message: "" });
   const [productId, setProductId] = useState<string | null>(null);
   const [createProductOpen, setCreateProductOpen] = useState(false);
+  const selectTab = useCallback((nextTab: Tab) => {
+    setTab(nextTab);
+    setQuery("");
+    setSelected([]);
+    const params = new URLSearchParams(window.location.search);
+    if (nextTab === "overview") params.delete("tab");
+    else params.set("tab", nextTab);
+    const queryString = params.toString();
+    router.push(`/admin${queryString ? `?${queryString}` : ""}`, { scroll: false });
+  }, [router]);
+
+  useEffect(() => {
+    const requestedTab = searchParams.get("tab");
+    const nextTab: Tab = requestedTab && [
+      "overview", "products", "orders", "checkouts", "customers", "reviews", "mail", "blog", "automation",
+    ].includes(requestedTab)
+      ? requestedTab as Tab
+      : "overview";
+    setTab((current) => current === nextTab ? current : nextTab);
+  }, [searchParams]);
+
   const productTagOptions = useMemo(() => {
     const createdTags = (rows.products || []).flatMap((product) => product.tags || []);
     return [...new Set([...tagSuggestions, ...createdTags.map((tag) => tag.trim()).filter(Boolean)])].sort((left, right) => left.localeCompare(right));
@@ -511,9 +534,7 @@ export default function AdminDashboard({
                 <button
                   key={id}
                   onClick={() => {
-                    setTab(id);
-                    setQuery("");
-                    setSelected([]);
+                    selectTab(id);
                   }}
                   className={`flex w-full items-center gap-3 rounded-2xl px-3 py-3 text-left text-sm transition ${tab === id ? "bg-white text-[#1e4c36] shadow-[0_12px_20px_rgba(0,0,0,.16)]" : "text-white/[0.72] hover:bg-white/10 hover:text-white"}`}
                 >
@@ -595,7 +616,7 @@ export default function AdminDashboard({
           {tab === "overview" && (
             <Overview
               record={stats}
-              onGo={(next) => setTab(next)}
+              onGo={(next) => selectTab(next)}
               onRecount={() => void recount()}
               recounting={recounting}
             />
@@ -639,7 +660,7 @@ export default function AdminDashboard({
               loading={!loaded.customers && busy}
               onEmail={(to) => {
                 setMail((value) => ({ ...value, to }));
-                setTab("mail");
+                selectTab("mail");
               }}
               open={setCustomerId}
             />
@@ -689,7 +710,7 @@ export default function AdminDashboard({
           onEmail={(to) => {
             setCustomerId(null);
             setMail((current) => ({ ...current, to }));
-            setTab("mail");
+            selectTab("mail");
           }}
           updateOrder={updateOrder}
           onOpenOrder={(id) => setOpenOrderId(id)}
