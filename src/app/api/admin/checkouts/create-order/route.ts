@@ -31,6 +31,9 @@ export async function POST(request: Request) {
     }
 
     const record = recordSnapshot.data() || {};
+    if (record.orderDeleted) {
+      return NextResponse.json({ error: "This checkout's order was deleted and cannot be recreated from this record." }, { status: 409 });
+    }
     if (record.orderCreated || session.firebaseOrderId) {
       return NextResponse.json({ error: "An order has already been created for this checkout." }, { status: 409 });
     }

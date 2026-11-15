@@ -18,6 +18,7 @@ import {
   Send,
   Sparkles,
   Star,
+  Trash2,
   Truck,
   Users,
   Wand2,
@@ -464,6 +465,25 @@ export default function AdminDashboard({
       carrier,
     }, "orders");
   };
+  const deleteOrder = async (order: Order) => {
+    setBusy(true);
+    try {
+      const response = await fetch(`/api/admin/orders/${encodeURIComponent(order.id)}`, { method: "DELETE" });
+      const payload = await response.json();
+      if (!response.ok) throw new Error(payload.error || "Unable to delete the order.");
+      await loadTab("orders", true);
+      if (payload.inventoryRestored) await loadTab("products", true);
+      void loadSummary();
+      setNotice(payload.shipmentExists
+        ? `Order #${payload.orderNumber} was deleted. Its existing Delhivery shipment was not cancelled.`
+        : `Order #${payload.orderNumber} was deleted.`);
+    } catch (error) {
+      setNotice((error as Error).message || "Unable to delete the order.");
+      throw error;
+    } finally {
+      setBusy(false);
+    }
+  };
   const sendMail = async () => {
     setBusy(true);
     try {
@@ -642,6 +662,7 @@ export default function AdminDashboard({
                 rows={orders}
                 loading={!loaded.orders && busy}
                 update={updateOrder}
+                onDelete={deleteOrder}
                 busy={busy}
                 onCreateTest={async () => {
                   // The modal needs a product list, and the Orders tab may
@@ -1255,6 +1276,7 @@ function Orders({
   rows,
   loading,
   update,
+  onDelete,
   busy,
   onCreateTest,
   onOpenOrder,
@@ -1262,6 +1284,7 @@ function Orders({
   rows: Order[];
   loading?: boolean;
   update: (order: Order) => void;
+  onDelete?: (order: Order) => Promise<void>;
   busy: boolean;
   onCreateTest: () => void;
   onOpenOrder?: (id: string) => void;
@@ -1276,7 +1299,7 @@ function Orders({
           Create test order
         </button>
       </div>
-      <OrderTable rows={rows} loading={loading} update={update} busy={busy} onOpenOrder={onOpenOrder} />
+      <OrderTable rows={rows} loading={loading} update={update} onDelete={onDelete} busy={busy} onOpenOrder={onOpenOrder} />
     </div>
   );
 }
@@ -1284,18 +1307,38 @@ function OrderTable({
   rows,
   loading,
   update,
+  onDelete,
   busy,
   onOpenOrder,
 }: {
   rows: Order[];
   loading?: boolean;
   update: (order: Order) => void;
+  onDelete?: (order: Order) => Promise<void>;
   busy: boolean;
   onOpenOrder?: (id: string) => void;
 }) {
   const router = useRouter();
+  const [deleteCandidate, setDeleteCandidate] = useState<Order | null>(null);
+  const [deleteError, setDeleteError] = useState("");
+  const [deleting, setDeleting] = useState(false);
+
+  const confirmDelete = async () => {
+    if (!deleteCandidate || !onDelete) return;
+    setDeleting(true);
+    setDeleteError("");
+    try {
+      await onDelete(deleteCandidate);
+      setDeleteCandidate(null);
+    } catch (error) {
+      setDeleteError(error instanceof Error ? error.message : "Unable to delete the order.");
+    } finally {
+      setDeleting(false);
+    }
+  };
 
   return (
+    <>
     <div className="overflow-hidden rounded-[26px] border border-white bg-white shadow-[12px_14px_24px_rgba(65,84,70,.13)]">
       {loading && !rows.length ? (
         <p className="p-10 text-center text-sm text-[#68776d]">Loading orders…</p>
@@ -1309,7 +1352,7 @@ function OrderTable({
               <th className="p-4">Payment</th>
               <th className="p-4">Fulfillment</th>
               <th className="p-4">Email</th>
-              <th className="p-4" />
+              <th className="p-4">Actions</th>
             </tr>
           </thead>
           <tbody>
@@ -1373,6 +1416,14 @@ function OrderTable({
                   >
                     Update
                   </button>
+                  {onDelete && <button
+                    disabled={busy || deleting}
+                    onClick={(e) => { e.stopPropagation(); setDeleteError(""); setDeleteCandidate(order); }}
+                    aria-label={`Delete order #${order.orderNumber}`}
+                    className="ml-2 inline-flex items-center gap-1 rounded-xl border border-rose-300 bg-rose-50 px-3 py-2 text-xs font-bold text-rose-700 hover:bg-rose-100 disabled:opacity-50"
+                  >
+                    <Trash2 size={14} /> Delete
+                  </button>}
                 </td>
               </tr>
             ))}
@@ -1390,6 +1441,20 @@ function OrderTable({
         </table>
       </div>
     </div>
+    {deleteCandidate && onDelete && (
+      <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 p-4" onMouseDown={(event) => { if (event.target === event.currentTarget && !deleting) setDeleteCandidate(null); }}>
+        <section role="alertdialog" aria-modal="true" aria-labelledby="delete-order-title" className="w-full max-w-md rounded-2xl border border-rose-200 bg-white p-6 shadow-2xl">
+          <h2 id="delete-order-title" className="text-lg font-bold text-rose-800">Delete order #{deleteCandidate.orderNumber}?</h2>
+          <p className="mt-3 text-sm leading-relaxed text-slate-700">This permanently removes the order from the store records. Unfulfilled items will be returned to inventory. This does not refund payment or cancel an existing Delhivery shipment.</p>
+          {deleteError && <p role="alert" className="mt-3 rounded-lg bg-rose-50 p-3 text-sm text-rose-800">{deleteError}</p>}
+          <div className="mt-6 flex justify-end gap-3">
+            <button disabled={deleting} onClick={() => setDeleteCandidate(null)} className="rounded-xl border border-slate-300 px-4 py-2 text-sm font-semibold disabled:opacity-50">Keep order</button>
+            <button disabled={deleting} onClick={() => void confirmDelete()} className="rounded-xl bg-rose-700 px-4 py-2 text-sm font-bold text-white hover:bg-rose-800 disabled:opacity-60">{deleting ? "Deleting..." : "Delete permanently"}</button>
+          </div>
+        </section>
+      </div>
+    )}
+    </>
   );
 }
 function Customers({
