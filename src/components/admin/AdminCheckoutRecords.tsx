@@ -84,6 +84,8 @@ export default function AdminCheckoutRecords() {
   const [nextCursor, setNextCursor] = useState<string | null>(null);
   const [query, setQuery] = useState("");
   const [expanded, setExpanded] = useState<string | null>(null);
+  const [creatingOrderId, setCreatingOrderId] = useState<string | null>(null);
+  const [actionMessage, setActionMessage] = useState<{ id: string; text: string; error?: boolean } | null>(null);
   const [busy, setBusy] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState("");
@@ -125,6 +127,37 @@ export default function AdminCheckoutRecords() {
     ].join(" ").toLowerCase().includes(needle));
   }, [query, records]);
 
+  const createOrder = async (record: CheckoutRecord) => {
+    if (record.paymentStatus.toLowerCase() !== "pending" || record.orderCreated) return;
+    setCreatingOrderId(record.id);
+    setActionMessage(null);
+    try {
+      const response = await fetch("/api/admin/checkouts/create-order", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: record.id }),
+      });
+      const payload = await response.json();
+      if (!response.ok) throw new Error(payload.error || "Unable to create the order.");
+      const shipment = payload.shipment;
+      const shipmentText = shipment?.ok
+        ? `Delhivery shipment created${shipment.trackingNumber ? ` (AWB ${shipment.trackingNumber})` : ""}.`
+        : shipment?.skipped
+          ? "Order created; Delhivery already has a shipment for it."
+          : `Order created. Delhivery needs attention${shipment?.error ? `: ${shipment.error}` : "."}`;
+      setActionMessage({ id: record.id, text: payload.processing
+        ? "Order creation is processing. Refresh this list in a moment."
+        : `Order #${payload.orderNumber} is ready. ${shipmentText}` });
+      await load();
+    } catch (actionError) {
+      const message = actionError instanceof Error ? actionError.message : "Unable to create the order.";
+      setActionMessage({ id: record.id, text: message, error: true });
+      await load();
+    } finally {
+      setCreatingOrderId(null);
+    }
+  };
+
   return (
     <section className="space-y-4">
       <div className="flex flex-wrap items-center gap-3">
@@ -143,13 +176,13 @@ export default function AdminCheckoutRecords() {
       {error && <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">{error}</div>}
       <div className="overflow-hidden rounded-2xl border border-[#dce4dc] bg-white shadow-sm">
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[820px] text-left text-sm">
+          <table className="w-full min-w-[1000px] text-left text-sm">
             <thead className="bg-[#f1f5ef] text-xs uppercase tracking-wide text-[#64766a]">
-              <tr><th className="px-4 py-3">Started</th><th className="px-4 py-3">Customer</th><th className="px-4 py-3">Payment choice</th><th className="px-4 py-3">Payment</th><th className="px-4 py-3">Amount</th><th className="px-4 py-3">Order</th><th className="px-4 py-3">Details</th></tr>
+              <tr><th className="px-4 py-3">Started</th><th className="px-4 py-3">Customer</th><th className="px-4 py-3">Payment choice</th><th className="px-4 py-3">Payment</th><th className="px-4 py-3">Amount</th><th className="px-4 py-3">Order</th><th className="px-4 py-3">Action</th><th className="px-4 py-3">Details</th></tr>
             </thead>
             <tbody className="divide-y divide-[#edf1ed]">
-              {busy && records.length === 0 && <tr><td colSpan={7} className="px-4 py-10 text-center text-[#64766a]">Loading checkout records...</td></tr>}
-              {!busy && filtered.length === 0 && <tr><td colSpan={7} className="px-4 py-10 text-center text-[#64766a]">No checkout records found.</td></tr>}
+              {busy && records.length === 0 && <tr><td colSpan={8} className="px-4 py-10 text-center text-[#64766a]">Loading checkout records...</td></tr>}
+              {!busy && filtered.length === 0 && <tr><td colSpan={8} className="px-4 py-10 text-center text-[#64766a]">No checkout records found.</td></tr>}
               {filtered.map((record) => (
                 <Fragment key={record.id}>
                   <tr className="align-top">
@@ -159,11 +192,25 @@ export default function AdminCheckoutRecords() {
                     <td className="px-4 py-3"><Status value={record.paymentStatus} /><div className="mt-1 text-xs text-[#64766a]">{record.checkoutStatus.replaceAll("_", " ")}</div></td>
                     <td className="whitespace-nowrap px-4 py-3"><div className="font-semibold">{inr(record.payableAmount)}</div><div className="text-xs text-[#64766a]">Total {inr(record.totalWithCod)}</div></td>
                     <td className="px-4 py-3">{record.orderCreated ? <span className="font-semibold text-emerald-800">#{record.orderNumber || "created"}</span> : <span className="text-[#64766a]">Not created</span>}</td>
+                    <td className="min-w-[180px] px-4 py-3">
+                      {record.orderCreated && record.firebaseOrderId ? (
+                        <a href={`/admin/orders/${encodeURIComponent(record.firebaseOrderId)}`} className="font-semibold text-[#31533e] underline">Open order</a>
+                      ) : record.paymentStatus.toLowerCase() === "pending" ? (
+                        <button
+                          onClick={() => void createOrder(record)}
+                          disabled={creatingOrderId !== null}
+                          className="whitespace-nowrap rounded-lg bg-[#1f4a35] px-3 py-2 text-xs font-bold text-white disabled:cursor-wait disabled:opacity-60"
+                        >
+                          {creatingOrderId === record.id ? "Creating..." : "Confirm payment + create order"}
+                        </button>
+                      ) : <span className="text-xs text-[#64766a]">No action available</span>}
+                      {actionMessage?.id === record.id && <p role={actionMessage.error ? "alert" : "status"} className={`mt-1 max-w-[220px] text-xs ${actionMessage.error ? "text-rose-700" : "text-[#31533e]"}`}>{actionMessage.text}</p>}
+                    </td>
                     <td className="px-4 py-3"><button aria-expanded={expanded === record.id} className="font-semibold text-[#31533e] underline" onClick={() => setExpanded((current) => current === record.id ? null : record.id)}>{expanded === record.id ? "Hide" : "View"}</button></td>
                   </tr>
                   {expanded === record.id && (
                     <tr>
-                      <td colSpan={7} className="bg-[#f7f9f6] px-4 py-5 sm:px-6">
+                      <td colSpan={8} className="bg-[#f7f9f6] px-4 py-5 sm:px-6">
                         <div className="grid gap-4 xl:grid-cols-[minmax(260px,0.85fr)_minmax(0,1.5fr)]">
                           <div className="space-y-3 rounded-2xl border border-[#e1e8e0] bg-white p-4 text-sm">
                             <h3 className="font-bold">Checkout and delivery</h3>

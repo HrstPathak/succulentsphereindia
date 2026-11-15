@@ -332,7 +332,7 @@ export async function recordPaymentAgainstSession(input: { razorpayOrderId: stri
   });
 }
 
-export async function ensureFirebaseOrderForPayment(input: { razorpayOrderId: string; paymentId: string; paymentStatus: string; amountPaise: number; currency: string; waitForLockMs?: number }) {
+export async function ensureFirebaseOrderForPayment(input: { razorpayOrderId: string; paymentId: string; paymentStatus: string; amountPaise: number; currency: string; waitForLockMs?: number; adminConfirmPayment?: boolean }) {
   const db = getFirebaseDb();
   const sessionRef = sessions().doc(input.razorpayOrderId);
   const checkoutRecordRef = checkoutRecords().doc(input.razorpayOrderId);
@@ -474,7 +474,7 @@ export async function ensureFirebaseOrderForPayment(input: { razorpayOrderId: st
     const orderNumber = Number(counter.get("orderNumber") || 1000) + 1;
     const orderRef = db.collection("orders").doc();
 
-    const paymentReceived = Number(input.amountPaise) / 100;
+    const paymentReceived = effectivePaymentStatus === "captured" ? Number(input.amountPaise) / 100 : 0;
     const codDepositAmount =
       session.paymentMode === "cod_deposit" ? session.payableAmount : 0;
     const walletAmountApplied = Math.max(0, Number(session.walletAmountApplied) || 0);
@@ -557,6 +557,11 @@ export async function ensureFirebaseOrderForPayment(input: { razorpayOrderId: st
       currentTotalShippingPrice: { amount: String(session.shipping), currencyCode: "INR" },
       currentTotalPrice: { amount: String(session.totalWithCod), currencyCode: "INR" },
       paymentMode: session.paymentMode,
+      paymentStatus: effectivePaymentStatus,
+      ...(input.adminConfirmPayment ? {
+        paymentConfirmationSource: "admin_checkout_action",
+        paymentConfirmedAt: new Date().toISOString(),
+      } : {}),
       razorpayOrderId: input.razorpayOrderId,
       razorpayPaymentId: effectivePaymentId,
       financialStatus: session.paymentMode === "cod_deposit" ? (effectivePaymentStatus === "captured" ? "DEPOSIT_PAID" : "PENDING") : (effectivePaymentStatus === "captured" ? "PAID" : "PENDING"),
@@ -580,6 +585,10 @@ export async function ensureFirebaseOrderForPayment(input: { razorpayOrderId: st
         paymentId: effectivePaymentId,
         paymentStatus: effectivePaymentStatus,
         status: "order_created",
+        ...(input.adminConfirmPayment ? {
+          paymentConfirmationSource: "admin_checkout_action",
+          paymentConfirmedAt: new Date().toISOString(),
+        } : {}),
         firebaseOrderId: orderRef.id,
         orderNumber,
         updatedAt: new Date().toISOString(),
@@ -593,6 +602,10 @@ export async function ensureFirebaseOrderForPayment(input: { razorpayOrderId: st
         paymentId: effectivePaymentId,
         paymentStatus: effectivePaymentStatus,
         checkoutStatus: "order_created",
+        ...(input.adminConfirmPayment ? {
+          paymentConfirmationSource: "admin_checkout_action",
+          paymentConfirmedAt: new Date().toISOString(),
+        } : {}),
         firebaseOrderId: orderRef.id,
         orderNumber,
         orderCreated: true,
@@ -663,10 +676,9 @@ export async function ensureFirebaseOrderForPayment(input: { razorpayOrderId: st
     }
   }
 
-  // Only captured money may create an AWB. Authorized payments can already
-  // have a pending Firestore order; their capture webhook/status retry will
-  // enter this block later and allocate the shipment exactly once.
-  if (result.firebaseOrderId && effectivePaymentStatus === "captured") {
+  // Captured payments and explicit admin creation both create a shipment.
+  // Normal payment callbacks still wait for capture before allocating an AWB.
+  if (result.firebaseOrderId && (effectivePaymentStatus === "captured" || input.adminCreatePending)) {
     try {
       result.shipment = await createAutomaticShipmentForOrder(result.firebaseOrderId, {
         orderNumber: result.orderNumber,
