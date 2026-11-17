@@ -11,8 +11,8 @@ const BUBBLE_COPY = [
   "Hey I'm your AI Plant Assistant",
   "Hi! Need help choosing the perfect plant?",
 ];
-const INTRO_DISMISS_KEY = "ss_assistant_intro_dismissed_at";
-const INTRO_COOLDOWN_MS = 2 * 60 * 60 * 1000;
+const INTRO_LAST_SHOWN_KEY = "ss_assistant_intro_dismissed_at";
+const INTRO_COOLDOWN_MS = 24 * 60 * 60 * 1000;
 
 export const CONTACT = {
   WHATSAPP_NUMBER: "9458321209",
@@ -30,7 +30,7 @@ export function ChatbotButton({ onClick, isOpen }: ChatbotButtonProps) {
   useEffect(() => {
     let shouldShow = true;
     try {
-      const stored = window.localStorage.getItem(INTRO_DISMISS_KEY);
+      const stored = window.localStorage.getItem(INTRO_LAST_SHOWN_KEY);
       if (stored) {
         const lastDismissed = Number(stored);
         if (Number.isFinite(lastDismissed) && Date.now() - lastDismissed < INTRO_COOLDOWN_MS) {
@@ -42,7 +42,12 @@ export function ChatbotButton({ onClick, isOpen }: ChatbotButtonProps) {
 
     if (!shouldShow) return;
     setIsDismissed(false);
-    const timer = window.setTimeout(() => setShowIntro(true), 2000);
+    const timer = window.setTimeout(() => {
+      setShowIntro(true);
+      try {
+        window.localStorage.setItem(INTRO_LAST_SHOWN_KEY, String(Date.now()));
+      } catch {}
+    }, 2000);
     return () => window.clearTimeout(timer);
   }, []);
 
@@ -51,7 +56,7 @@ export function ChatbotButton({ onClick, isOpen }: ChatbotButtonProps) {
     setShowIntro(false);
     setIsDismissed(true);
     try {
-      window.localStorage.setItem(INTRO_DISMISS_KEY, String(Date.now()));
+      window.localStorage.setItem(INTRO_LAST_SHOWN_KEY, String(Date.now()));
     } catch {}
   };
 
