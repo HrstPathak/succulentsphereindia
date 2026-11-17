@@ -14,6 +14,7 @@
     "order:email:send-test": "node --env-file=.env.local scripts/order-email-send-test.cjs",
     "order:confirmation:send-test": "node --env-file=.env.local scripts/order-confirmation-send-test.cjs",
     "welcome:email:send-test": "node --env-file=.env.local scripts/welcome-email-send-test.cjs",
+    "checkout:reminder:send-test": "node --env-file=.env.local scripts/checkout-reminder-send-test.cjs",
     "reset:email:send-test": "node --env-file=.env.local scripts/reset-email-send-test.cjs",
     "order:email:build": "tsc -p tsconfig.email-preview.json",
     "order:email:verify": "npm run order:email:build && node email-preview/verify.cjs",

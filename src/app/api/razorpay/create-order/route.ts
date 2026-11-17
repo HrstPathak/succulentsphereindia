@@ -11,6 +11,7 @@ import {
 import { COD_DEPOSIT_AMOUNT } from "@/lib/checkoutConfig";
 import { getAuthenticatedCustomer } from "@/lib/auth";
 import { releaseWalletHold, reserveWalletForCheckout } from "@/lib/wallet";
+import { resolvePublicSiteOrigin } from "@/lib/site-origin";
 
 export const runtime = "nodejs";
 
@@ -60,6 +61,7 @@ export async function POST(req: Request) {
       body: JSON.stringify({
         amount,
         currency: "INR",
+        siteOrigin: resolvePublicSiteOrigin(req.headers.get("origin") || req.headers.get("referer") || process.env.NEXT_PUBLIC_SITE_URL),
         receipt,
         notes: {
           source: "succulent-sphere-custom-checkout",

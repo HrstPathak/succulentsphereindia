@@ -85,6 +85,7 @@ export default function AdminCheckoutRecords() {
   const [query, setQuery] = useState("");
   const [expanded, setExpanded] = useState<string | null>(null);
   const [creatingOrderId, setCreatingOrderId] = useState<string | null>(null);
+  const [sendingReminderId, setSendingReminderId] = useState<string | null>(null);
   const [actionMessage, setActionMessage] = useState<{ id: string; text: string; error?: boolean } | null>(null);
   const [busy, setBusy] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
@@ -158,6 +159,30 @@ export default function AdminCheckoutRecords() {
     }
   };
 
+  const sendPlantReminder = async (record: CheckoutRecord) => {
+    if (record.paymentStatus.toLowerCase() !== "pending" || record.orderCreated || !record.customer.email) return;
+    setSendingReminderId(record.id);
+    setActionMessage(null);
+    try {
+      const response = await fetch("/api/admin/checkouts/send-reminder", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: record.id }),
+      });
+      const payload = await response.json();
+      if (!response.ok) throw new Error(payload.error || "Unable to send the plant reminder.");
+      setActionMessage({ id: record.id, text: `Plant reminder sent to ${record.customer.email}.` });
+    } catch (actionError) {
+      setActionMessage({
+        id: record.id,
+        text: actionError instanceof Error ? actionError.message : "Unable to send the plant reminder.",
+        error: true,
+      });
+    } finally {
+      setSendingReminderId(null);
+    }
+  };
+
   return (
     <section className="space-y-4">
       <div className="flex flex-wrap items-center gap-3">
@@ -192,17 +217,27 @@ export default function AdminCheckoutRecords() {
                     <td className="px-4 py-3"><Status value={record.paymentStatus} /><div className="mt-1 text-xs text-[#64766a]">{record.checkoutStatus.replaceAll("_", " ")}</div></td>
                     <td className="whitespace-nowrap px-4 py-3"><div className="font-semibold">{inr(record.payableAmount)}</div><div className="text-xs text-[#64766a]">Total {inr(record.totalWithCod)}</div></td>
                     <td className="px-4 py-3">{record.orderCreated ? <span className="font-semibold text-emerald-800">#{record.orderNumber || "created"}</span> : <span className="text-[#64766a]">Not created</span>}</td>
-                    <td className="min-w-[180px] px-4 py-3">
+                    <td className="min-w-[200px] px-4 py-3">
                       {record.orderCreated && record.firebaseOrderId ? (
                         <a href={`/admin/orders/${encodeURIComponent(record.firebaseOrderId)}`} className="font-semibold text-[#31533e] underline">Open order</a>
                       ) : record.paymentStatus.toLowerCase() === "pending" ? (
-                        <button
-                          onClick={() => void createOrder(record)}
-                          disabled={creatingOrderId !== null}
-                          className="whitespace-nowrap rounded-lg bg-[#1f4a35] px-3 py-2 text-xs font-bold text-white disabled:cursor-wait disabled:opacity-60"
-                        >
-                          {creatingOrderId === record.id ? "Creating..." : "Confirm payment + create order"}
-                        </button>
+                        <div className="flex flex-col items-start gap-2">
+                          <button
+                            onClick={() => void createOrder(record)}
+                            disabled={creatingOrderId !== null || sendingReminderId !== null}
+                            className="whitespace-nowrap rounded-lg bg-[#1f4a35] px-3 py-2 text-xs font-bold text-white disabled:cursor-wait disabled:opacity-60"
+                          >
+                            {creatingOrderId === record.id ? "Creating..." : "Confirm payment + create order"}
+                          </button>
+                          <button
+                            onClick={() => void sendPlantReminder(record)}
+                            disabled={!record.customer.email || sendingReminderId !== null || creatingOrderId !== null}
+                            className="whitespace-nowrap rounded-lg border border-[#bfd0c0] bg-[#f5f8f3] px-3 py-2 text-xs font-bold text-[#31533e] transition hover:bg-[#eaf1e8] disabled:cursor-not-allowed disabled:opacity-50"
+                            title={record.customer.email ? `Send a plant reminder to ${record.customer.email}` : "No customer email is available"}
+                          >
+                            {sendingReminderId === record.id ? "Sending email..." : "Send plant reminder"}
+                          </button>
+                        </div>
                       ) : <span className="text-xs text-[#64766a]">No action available</span>}
                       {actionMessage?.id === record.id && <p role={actionMessage.error ? "alert" : "status"} className={`mt-1 max-w-[220px] text-xs ${actionMessage.error ? "text-rose-700" : "text-[#31533e]"}`}>{actionMessage.text}</p>}
                     </td>

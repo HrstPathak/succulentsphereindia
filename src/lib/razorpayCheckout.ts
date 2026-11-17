@@ -49,6 +49,7 @@ export type CheckoutSession = {
   paymentMode: PaymentMode;
   expectedAmountPaise: number;
   currency: "INR";
+  siteOrigin?: string;
   subtotal: number;
   shipping: number;
   discount: number;
@@ -85,6 +86,7 @@ function buildCheckoutRecord(session: CheckoutSession) {
     razorpayOrderId: session.razorpayOrderId,
     receipt: session.receipt,
     userId: session.userId || null,
+    siteOrigin: session.siteOrigin || null,
     customer: session.customer,
     items: session.items,
     gathering: session.gathering,
