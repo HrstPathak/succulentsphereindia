@@ -330,3 +330,67 @@ export async function sendTrackingEmail(input: {
     return { sent: false, skipped: false };
   }
 }
+
+/** Sends the normal in-transit tracking template for a WhatsApp/manual shipment. */
+export async function sendManualOrderTrackingEmail(input: {
+  manualOrderDocId: string;
+  orderNumber: string;
+  customerName: string;
+  customerEmail: string;
+  trackingNumber: string;
+  trackingUrl?: string;
+  carrier?: string;
+}) {
+  const emailAddress = String(input.customerEmail || "").trim().toLowerCase();
+  const trackingNumber = String(input.trackingNumber || "").trim();
+  const reference = getFirebaseDb().collection("manualOrders").doc(input.manualOrderDocId);
+
+  if (!/^\S+@\S+\.\S+$/.test(emailAddress)) {
+    return { sent: false, skipped: true, reason: "missing_or_invalid_email" as const };
+  }
+  if (!trackingNumber) {
+    return { sent: false, skipped: true, reason: "missing_tracking_number" as const };
+  }
+  if (!configuredEmailProvider()) {
+    await reference.set({
+      trackingEmailStatus: "not_configured",
+      trackingEmailUpdatedAt: new Date().toISOString(),
+    }, { merge: true });
+    return { sent: false, skipped: true, reason: "not_configured" as const };
+  }
+
+  const email = buildOrderStatusEmail({
+    status: "IN_TRANSIT",
+    orderNumber: input.orderNumber,
+    customerName: input.customerName,
+    trackingNumber,
+    trackingUrl: input.trackingUrl || buildDelhiveryTrackingUrl(trackingNumber),
+    carrier: input.carrier || "Delhivery",
+  });
+
+  try {
+    const delivery = await sendEmail({
+      to: emailAddress,
+      subject: email.subject,
+      html: email.html,
+      text: email.text,
+      idempotencyKey: `manual-tracking-${input.manualOrderDocId}-${trackingNumber}`,
+    });
+    await reference.set({
+      trackingEmailStatus: "sent",
+      trackingEmailProvider: delivery.provider,
+      trackingEmailProviderId: delivery.id || "",
+      trackingEmailSentAt: new Date().toISOString(),
+      trackingEmailError: "",
+    }, { merge: true });
+    return { sent: true, skipped: false };
+  } catch (error) {
+    const message = String((error as Error).message || error).slice(0, 300);
+    await reference.set({
+      trackingEmailStatus: "failed",
+      trackingEmailError: message,
+      trackingEmailUpdatedAt: new Date().toISOString(),
+    }, { merge: true }).catch(() => undefined);
+    return { sent: false, skipped: false, reason: message };
+  }
+}

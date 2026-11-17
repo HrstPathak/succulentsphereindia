@@ -98,6 +98,7 @@ export default function AdminDelhiveryWorkspace({ adminEmail }: { adminEmail: st
   const [draft, setDraft] = useState<ManualOrderDraft>(EMPTY);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
   const [history, setHistory] = useState<CreatedOrder[]>([]);
   const [locationNote, setLocationNote] = useState("");
   const [lookingUp, setLookingUp] = useState(false);
@@ -301,6 +302,7 @@ export default function AdminDelhiveryWorkspace({ adminEmail }: { adminEmail: st
     if (!ready) return;
     setBusy(true);
     setError("");
+    setNotice("");
     try {
       const response = await fetch("/api/admin/delhivery/manual-order", {
         method: "POST",
@@ -311,6 +313,17 @@ export default function AdminDelhiveryWorkspace({ adminEmail }: { adminEmail: st
       if (!response.ok || !payload?.ok) {
         throw new Error(payload?.error || "Unable to create the Delhivery order.");
       }
+      const emailAddress = String(draft.email || "").trim();
+      const emailStatus = payload.trackingEmail;
+      setNotice(
+        emailStatus?.sent
+          ? `Delhivery order created (AWB ${payload.awb}). Tracking email sent to ${emailAddress}.`
+          : emailAddress
+            ? emailStatus?.reason === "not_configured"
+              ? `Delhivery order created (AWB ${payload.awb}), but email sending is not configured.`
+              : `Delhivery order created (AWB ${payload.awb}), but the tracking email could not be sent.`
+            : `Delhivery order created (AWB ${payload.awb}). No email was provided, so no tracking email was sent.`,
+      );
       setHistory((current) => [
         {
           orderId: String(payload.orderId),
@@ -541,6 +554,11 @@ export default function AdminDelhiveryWorkspace({ adminEmail }: { adminEmail: st
             {error ? (
               <p className="mt-4 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
                 {error}
+              </p>
+            ) : null}
+            {notice ? (
+              <p role="status" className="mt-4 rounded-2xl border border-[#cfe0cf] bg-[#f1f7f0] px-4 py-3 text-sm text-[#31533e]">
+                {notice}
               </p>
             ) : null}
 

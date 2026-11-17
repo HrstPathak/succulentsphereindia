@@ -3,6 +3,7 @@ import "server-only";
 import { NextResponse } from "next/server";
 import { getFirebaseDb } from "@/lib/firebase-admin";
 import { requireAdmin } from "@/lib/admin-auth";
+import { sendManualOrderTrackingEmail } from "@/lib/order-email";
 import {
   buildDelhiveryDetailsFromOrder,
   normalizeDelhiveryPhone,
@@ -337,10 +338,30 @@ export async function POST(req: Request) {
       createdAt: now,
     };
 
-    await getFirebaseDb()
-      .collection("manualOrders")
-      .doc(toDocId(orderId))
-      .set(record, { merge: true });
+    const manualOrderDocId = toDocId(orderId);
+    const manualOrderRef = getFirebaseDb().collection("manualOrders").doc(manualOrderDocId);
+    await manualOrderRef.set(record, { merge: true });
+
+    const hasValidEmail = /^\S+@\S+\.\S+$/.test(email);
+    const trackingEmail = hasValidEmail && waybill
+      ? await sendManualOrderTrackingEmail({
+          manualOrderDocId,
+          orderNumber: orderId,
+          customerName: name,
+          customerEmail: email,
+          trackingNumber: waybill,
+          trackingUrl: buildDelhiveryTrackingUrl(waybill),
+          carrier: "Delhivery",
+        })
+      : { sent: false, skipped: true, reason: hasValidEmail ? "missing_tracking_number" : "missing_or_invalid_email" };
+
+    if (!hasValidEmail || !waybill) {
+      await manualOrderRef.set({
+        trackingEmailStatus: "skipped",
+        trackingEmailSkipReason: hasValidEmail ? "missing_tracking_number" : "missing_or_invalid_email",
+        trackingEmailUpdatedAt: new Date().toISOString(),
+      }, { merge: true });
+    }
 
     return NextResponse.json({
       ok: true,
@@ -350,6 +371,7 @@ export async function POST(req: Request) {
       waybills: result.waybills,
       trackingNumber: waybill,
       trackingUrl: buildDelhiveryTrackingUrl(waybill),
+      trackingEmail,
       serviceability,
       record,
     });
