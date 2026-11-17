@@ -50,6 +50,9 @@ export async function POST(req: Request) {
       : { walletAmountApplied: 0, walletBalance: 0, walletAvailableBalance: 0, walletHoldId: null };
     const pricingSummary = getCheckoutAmounts(items, paymentMode, walletReservation.walletAmountApplied);
     const amount = pricingSummary.expectedAmountPaise;
+    const siteOrigin = resolvePublicSiteOrigin(
+      req.headers.get("origin") || req.headers.get("referer") || process.env.NEXT_PUBLIC_SITE_URL,
+    );
     const authHeader = `Basic ${Buffer.from(`${keyId}:${keySecret}`).toString("base64")}`;
 
     const razorpayRes = await fetch("https://api.razorpay.com/v1/orders", {
@@ -61,7 +64,6 @@ export async function POST(req: Request) {
       body: JSON.stringify({
         amount,
         currency: "INR",
-        siteOrigin: resolvePublicSiteOrigin(req.headers.get("origin") || req.headers.get("referer") || process.env.NEXT_PUBLIC_SITE_URL),
         receipt,
         notes: {
           source: "succulent-sphere-custom-checkout",
@@ -98,6 +100,7 @@ export async function POST(req: Request) {
         userId: session.uid,
         paymentMode,
         currency: "INR",
+        siteOrigin,
         expectedAmountPaise: amount,
         subtotal: pricingSummary.subtotal,
         shipping: pricingSummary.pricing.shipping,
