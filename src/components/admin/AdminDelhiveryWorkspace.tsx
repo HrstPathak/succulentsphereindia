@@ -7,6 +7,7 @@ import {
   CheckCircle2,
   ClipboardPaste,
   ClipboardCheck,
+  CopyPlus,
   ExternalLink,
   Loader2,
   MapPin,
@@ -105,12 +106,14 @@ export default function AdminDelhiveryWorkspace({ adminEmail }: { adminEmail: st
   const [stored, setStored] = useState<StoredOrder[]>([]);
   const [storedLoading, setStoredLoading] = useState(true);
   const [storedError, setStoredError] = useState("");
+  const [duplicatingId, setDuplicatingId] = useState<string | null>(null);
   const [editing, setEditing] = useState<CreatedOrder | null>(null);
   const [editForm, setEditForm] = useState<Record<string, string>>({});
   const [editBusy, setEditBusy] = useState(false);
   const [editError, setEditError] = useState("");
   const [deleting, setDeleting] = useState<CreatedOrder | null>(null);
   const [deleteBusy, setDeleteBusy] = useState(false);
+  const [duplicateParentOrderId, setDuplicateParentOrderId] = useState("");
   const lastLookup = useRef("");
 
   const preview = useMemo(() => parseManualOrderText(rawText), [rawText]);
@@ -224,6 +227,37 @@ export default function AdminDelhiveryWorkspace({ adminEmail }: { adminEmail: st
     setLocationNote("");
     lastLookup.current = "";
     setError("");
+    setDuplicateParentOrderId("");
+  }
+
+  async function createAnother(order: StoredOrder) {
+    setDuplicatingId(order.id);
+    setStoredError("");
+    setError("");
+    setNotice("");
+    try {
+      const response = await fetch("/api/admin/delhivery/manual-order/duplicate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: order.id }),
+        cache: "no-store",
+      });
+      const payload = await response.json().catch(() => null);
+      if (!response.ok || !payload?.ok || !payload?.draft) {
+        throw new Error(payload?.error || "Unable to prepare another order.");
+      }
+      lastLookup.current = "";
+      setDraft(payload.draft as ManualOrderDraft);
+      setRawText("");
+      setDuplicateParentOrderId(String(payload.parentOrderId || ""));
+      setLocationNote("");
+      setNotice(`Details copied. Review them, then create order ${payload.draft.orderId}.`);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    } catch (duplicateError) {
+      setStoredError(String((duplicateError as Error).message || duplicateError));
+    } finally {
+      setDuplicatingId(null);
+    }
   }
 
   function openEdit(order: CreatedOrder) {
@@ -307,7 +341,7 @@ export default function AdminDelhiveryWorkspace({ adminEmail }: { adminEmail: st
       const response = await fetch("/api/admin/delhivery/manual-order", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...draft, rawText }),
+        body: JSON.stringify({ ...draft, rawText, parentOrderId: duplicateParentOrderId }),
       });
       const payload = await response.json().catch(() => null);
       if (!response.ok || !payload?.ok) {
@@ -339,6 +373,7 @@ export default function AdminDelhiveryWorkspace({ adminEmail }: { adminEmail: st
       ]);
       setRawText("");
       setDraft(EMPTY);
+      setDuplicateParentOrderId("");
       setLocationNote("");
       lastLookup.current = "";
       // Refresh the durable history so the new order appears there too.
@@ -766,6 +801,21 @@ export default function AdminDelhiveryWorkspace({ adminEmail }: { adminEmail: st
                       label="WhatsApp"
                       className="ml-1"
                     />
+                    <button
+                      type="button"
+                      onClick={() => void createAnother(entry)}
+                      disabled={duplicatingId !== null}
+                      aria-label={`Create another order based on ${entry.orderReference}`}
+                      title="Copy customer and delivery details into a new order"
+                      className="ml-1 inline-flex items-center gap-1 rounded-full border border-[#cfe0cf] bg-[#f1f7f0] px-2 py-1 text-xs font-semibold text-[#31533e] transition hover:bg-[#e5f0e4] disabled:opacity-50"
+                    >
+                      {duplicatingId === entry.id ? (
+                        <Loader2 className="size-3 animate-spin" aria-hidden="true" />
+                      ) : (
+                        <CopyPlus className="size-3" aria-hidden="true" />
+                      )}
+                      More
+                    </button>
                     <button
                       type="button"
                       onClick={() => openEdit(entry)}

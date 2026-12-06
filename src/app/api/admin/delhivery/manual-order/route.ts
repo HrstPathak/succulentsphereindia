@@ -235,6 +235,7 @@ export async function POST(req: Request) {
 
     const parsed = parseManualOrderText(body?.rawText);
     const orderId = asText(body?.orderId) || parsed.orderId;
+    const parentOrderId = asText(body?.parentOrderId);
     const name = asText(body?.name) || parsed.name;
     const email = asText(body?.email) || parsed.email;
     const address = asText(body?.address) || parsed.address;
@@ -261,10 +262,32 @@ export async function POST(req: Request) {
         { status: 400 },
       );
     }
+    if (parentOrderId) {
+      const escapedParentId = parentOrderId.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      if (!/^[A-Za-z0-9_-]+$/.test(parentOrderId) || !new RegExp(`^${escapedParentId}-\\d+$`).test(orderId)) {
+        return NextResponse.json({ error: "The copied order ID does not match its original order." }, { status: 400 });
+      }
+      const parentSnapshot = await getFirebaseDb()
+        .collection("manualOrders")
+        .doc(toDocId(parentOrderId))
+        .get();
+      if (!parentSnapshot.exists) {
+        return NextResponse.json({ error: "The original order for this copy could not be found." }, { status: 409 });
+      }
+    }
     if (!isDelhiveryApiConfigured()) {
       return NextResponse.json(
         { error: "Delhivery API is not configured. Add DELHIVERY_API_TOKEN on the server." },
         { status: 503 },
+      );
+    }
+
+    const manualOrderDocId = toDocId(orderId);
+    const manualOrderRef = getFirebaseDb().collection("manualOrders").doc(manualOrderDocId);
+    if ((await manualOrderRef.get()).exists) {
+      return NextResponse.json(
+        { error: `Order ID ${orderId} already exists. Refresh the recent orders and try again.` },
+        { status: 409 },
       );
     }
 
@@ -319,6 +342,7 @@ export async function POST(req: Request) {
     const now = new Date().toISOString();
     const record = {
       orderId,
+      ...(parentOrderId ? { parentOrderId } : {}),
       orderReference,
       name,
       email,
@@ -338,9 +362,7 @@ export async function POST(req: Request) {
       createdAt: now,
     };
 
-    const manualOrderDocId = toDocId(orderId);
-    const manualOrderRef = getFirebaseDb().collection("manualOrders").doc(manualOrderDocId);
-    await manualOrderRef.set(record, { merge: true });
+    await manualOrderRef.create(record);
 
     const hasValidEmail = /^\S+@\S+\.\S+$/.test(email);
     const trackingEmail = hasValidEmail && waybill
