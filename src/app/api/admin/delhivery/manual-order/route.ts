@@ -263,9 +263,8 @@ export async function POST(req: Request) {
       );
     }
     if (parentOrderId) {
-      const escapedParentId = parentOrderId.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-      if (!/^[A-Za-z0-9_-]+$/.test(parentOrderId) || !new RegExp(`^${escapedParentId}-\\d+$`).test(orderId)) {
-        return NextResponse.json({ error: "The copied order ID does not match its original order." }, { status: 400 });
+      if (!/^[A-Za-z0-9_-]+$/.test(parentOrderId)) {
+        return NextResponse.json({ error: "The original order ID is invalid." }, { status: 400 });
       }
       const parentSnapshot = await getFirebaseDb()
         .collection("manualOrders")

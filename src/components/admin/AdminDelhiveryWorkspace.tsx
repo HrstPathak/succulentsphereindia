@@ -114,6 +114,9 @@ export default function AdminDelhiveryWorkspace({ adminEmail }: { adminEmail: st
   const [deleting, setDeleting] = useState<CreatedOrder | null>(null);
   const [deleteBusy, setDeleteBusy] = useState(false);
   const [duplicateParentOrderId, setDuplicateParentOrderId] = useState("");
+  const [duplicateDraft, setDuplicateDraft] = useState<ManualOrderDraft | null>(null);
+  const [duplicateError, setDuplicateError] = useState("");
+  const [duplicateCreateBusy, setDuplicateCreateBusy] = useState(false);
   const lastLookup = useRef("");
 
   const preview = useMemo(() => parseManualOrderText(rawText), [rawText]);
@@ -246,17 +249,75 @@ export default function AdminDelhiveryWorkspace({ adminEmail }: { adminEmail: st
       if (!response.ok || !payload?.ok || !payload?.draft) {
         throw new Error(payload?.error || "Unable to prepare another order.");
       }
-      lastLookup.current = "";
-      setDraft(payload.draft as ManualOrderDraft);
-      setRawText("");
+      setDuplicateDraft(payload.draft as ManualOrderDraft);
       setDuplicateParentOrderId(String(payload.parentOrderId || ""));
-      setLocationNote("");
-      setNotice(`Details copied. Review them, then create order ${payload.draft.orderId}.`);
-      window.scrollTo({ top: 0, behavior: "smooth" });
+      setDuplicateError("");
     } catch (duplicateError) {
       setStoredError(String((duplicateError as Error).message || duplicateError));
     } finally {
       setDuplicatingId(null);
+    }
+  }
+
+  function setDuplicateField<K extends keyof ManualOrderDraft>(
+    key: K,
+    value: ManualOrderDraft[K],
+  ) {
+    setDuplicateDraft((current) => current ? { ...current, [key]: value } : current);
+    setDuplicateError("");
+  }
+
+  async function submitDuplicate() {
+    if (!duplicateDraft) return;
+    const phoneDigits = duplicateDraft.phone.replace(/\D/g, "");
+    const pincodeDigits = duplicateDraft.pincode.replace(/\D/g, "");
+    if (!duplicateDraft.orderId.trim() || !duplicateDraft.name.trim() ||
+        phoneDigits.length < 10 || phoneDigits.length > 15 ||
+        pincodeDigits.length !== 6 || !duplicateDraft.address.trim() ||
+        !Number.isFinite(Number(duplicateDraft.amount)) || Number(duplicateDraft.amount) <= 0) {
+      setDuplicateError("Enter an order ID, customer name, valid phone, 6-digit pincode, address, and amount greater than zero.");
+      return;
+    }
+
+    setDuplicateCreateBusy(true);
+    setDuplicateError("");
+    try {
+      const response = await fetch("/api/admin/delhivery/manual-order", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ...duplicateDraft, parentOrderId: duplicateParentOrderId }),
+      });
+      const payload = await response.json().catch(() => null);
+      if (!response.ok || !payload?.ok) {
+        throw new Error(payload?.error || "Unable to create the Delhivery order.");
+      }
+
+      const emailAddress = duplicateDraft.email.trim();
+      const emailStatus = payload.trackingEmail;
+      setNotice(
+        emailStatus?.sent
+          ? `Delhivery order created (AWB ${payload.awb}). Tracking email sent to ${emailAddress}.`
+          : emailAddress
+            ? `Delhivery order created (AWB ${payload.awb}), but the tracking email could not be sent.`
+            : `Delhivery order created (AWB ${payload.awb}). No email was provided, so no tracking email was sent.`,
+      );
+      setHistory((current) => [{
+        orderId: String(payload.orderId),
+        orderReference: String(payload.orderReference || payload.orderId),
+        awb: String(payload.awb || ""),
+        name: duplicateDraft.name,
+        phone: duplicateDraft.phone,
+        pincode: duplicateDraft.pincode,
+        amount: Number(payload.record?.amount || duplicateDraft.amount || 0),
+        paymentMode: String(payload.record?.paymentMode || duplicateDraft.paymentMode),
+      }, ...current]);
+      setDuplicateDraft(null);
+      setDuplicateParentOrderId("");
+      await loadStored();
+    } catch (createError) {
+      setDuplicateError(String((createError as Error).message || createError));
+    } finally {
+      setDuplicateCreateBusy(false);
     }
   }
 
@@ -843,6 +904,196 @@ export default function AdminDelhiveryWorkspace({ adminEmail }: { adminEmail: st
           )}
         </section>
       </div>
+
+      {duplicateDraft ? (
+        <div
+          className="fixed inset-0 z-[100] flex items-center justify-center overflow-y-auto bg-[#102419]/55 p-4 backdrop-blur-sm"
+          role="presentation"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget && !duplicateCreateBusy) {
+              setDuplicateDraft(null);
+              setDuplicateParentOrderId("");
+              setDuplicateError("");
+            }
+          }}
+        >
+          <section
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="duplicate-order-title"
+            className="my-auto w-full max-w-2xl rounded-3xl border border-[#dde5dd] bg-white p-5 shadow-2xl sm:p-7"
+          >
+            <div className="mb-5 flex items-start justify-between gap-4">
+              <div>
+                <p className="text-[10px] font-bold uppercase tracking-[.18em] text-[#6e826f]">
+                  New Delhivery shipment
+                </p>
+                <h2 id="duplicate-order-title" className="mt-1 font-serif text-2xl text-[#102419]">
+                  Review copied order
+                </h2>
+                <p className="mt-1 text-sm text-[#718073]">
+                  Edit any details before continuing. This creates a separate shipment.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  if (!duplicateCreateBusy) {
+                    setDuplicateDraft(null);
+                    setDuplicateParentOrderId("");
+                    setDuplicateError("");
+                  }
+                }}
+                disabled={duplicateCreateBusy}
+                className="rounded-full border border-[#dde5dd] px-3 py-1.5 text-sm font-semibold text-[#5a6b5d] hover:bg-[#f4f7f4] disabled:opacity-50"
+              >
+                Cancel
+              </button>
+            </div>
+
+            <form
+              onSubmit={(event) => {
+                event.preventDefault();
+                void submitDuplicate();
+              }}
+            >
+              <div className="grid gap-3 sm:grid-cols-2">
+                <Field label="New order ID">
+                  <input
+                    value={duplicateDraft.orderId}
+                    onChange={(event) => setDuplicateField("orderId", event.target.value)}
+                    disabled={duplicateCreateBusy}
+                    className={inputClass}
+                    required
+                  />
+                </Field>
+                <Field label="Customer name">
+                  <input
+                    value={duplicateDraft.name}
+                    onChange={(event) => setDuplicateField("name", event.target.value)}
+                    disabled={duplicateCreateBusy}
+                    className={inputClass}
+                    required
+                  />
+                </Field>
+                <Field label="Phone">
+                  <input
+                    value={duplicateDraft.phone}
+                    onChange={(event) => setDuplicateField("phone", event.target.value)}
+                    disabled={duplicateCreateBusy}
+                    inputMode="tel"
+                    maxLength={15}
+                    className={inputClass}
+                    required
+                  />
+                </Field>
+                <Field label="Email" hint="optional">
+                  <input
+                    type="email"
+                    value={duplicateDraft.email}
+                    onChange={(event) => setDuplicateField("email", event.target.value)}
+                    disabled={duplicateCreateBusy}
+                    className={inputClass}
+                  />
+                </Field>
+                <div className="sm:col-span-2">
+                  <Field label="Full address">
+                    <textarea
+                      value={duplicateDraft.address}
+                      onChange={(event) => setDuplicateField("address", event.target.value)}
+                      disabled={duplicateCreateBusy}
+                      rows={2}
+                      className={`${inputClass} resize-none`}
+                      required
+                    />
+                  </Field>
+                </div>
+                <Field label="Pincode">
+                  <input
+                    value={duplicateDraft.pincode}
+                    onChange={(event) => setDuplicateField("pincode", event.target.value.replace(/\D/g, "").slice(0, 6))}
+                    disabled={duplicateCreateBusy}
+                    inputMode="numeric"
+                    maxLength={6}
+                    className={inputClass}
+                    required
+                  />
+                </Field>
+                <Field label="Amount (₹)">
+                  <input
+                    type="number"
+                    min="0.01"
+                    step="0.01"
+                    value={duplicateDraft.amount}
+                    onChange={(event) => setDuplicateField("amount", event.target.value)}
+                    disabled={duplicateCreateBusy}
+                    className={inputClass}
+                    required
+                  />
+                </Field>
+                <Field label="City">
+                  <input
+                    value={duplicateDraft.city}
+                    onChange={(event) => setDuplicateField("city", event.target.value)}
+                    disabled={duplicateCreateBusy}
+                    className={inputClass}
+                  />
+                </Field>
+                <Field label="State">
+                  <input
+                    value={duplicateDraft.state}
+                    onChange={(event) => setDuplicateField("state", event.target.value)}
+                    disabled={duplicateCreateBusy}
+                    className={inputClass}
+                  />
+                </Field>
+                <Field label="Payment method">
+                  <select
+                    value={duplicateDraft.paymentMode}
+                    onChange={(event) => setDuplicateField("paymentMode", event.target.value as ManualOrderDraft["paymentMode"])}
+                    disabled={duplicateCreateBusy}
+                    className={inputClass}
+                  >
+                    <option value="COD">Cash on delivery</option>
+                    <option value="Prepaid">Prepaid</option>
+                  </select>
+                </Field>
+              </div>
+
+              {duplicateError ? (
+                <p role="alert" className="mt-4 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+                  {duplicateError}
+                </p>
+              ) : null}
+
+              <div className="mt-5 flex flex-wrap justify-end gap-2 border-t border-[#eef2ee] pt-4">
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (!duplicateCreateBusy) {
+                      setDuplicateDraft(null);
+                      setDuplicateParentOrderId("");
+                      setDuplicateError("");
+                    }
+                  }}
+                  disabled={duplicateCreateBusy}
+                  className="rounded-full border border-[#dde5dd] px-5 py-2.5 text-sm font-semibold text-[#5a6b5d] hover:bg-[#f4f7f4] disabled:opacity-50"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={duplicateCreateBusy}
+                  className="inline-flex items-center gap-2 rounded-full bg-[#1f4a35] px-5 py-2.5 text-sm font-bold text-white transition hover:bg-[#163726] disabled:cursor-wait disabled:opacity-60"
+                >
+                  {duplicateCreateBusy ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : <Package className="size-4" aria-hidden="true" />}
+                  {duplicateCreateBusy ? "Creating order…" : "Continue and create order"}
+                </button>
+              </div>
+            </form>
+          </section>
+        </div>
+      ) : null}
 
       <AdminConfirmModal
         open={Boolean(editing)}
