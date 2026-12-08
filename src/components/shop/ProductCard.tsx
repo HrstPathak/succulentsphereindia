@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import type { Product } from "../../data/mockProducts";
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import QuickAddButton from "./QuickAddButton";
 import { useCart } from "../../context/CartContext";
@@ -74,6 +74,29 @@ export default function ProductCard({
   const compareAtPrice = (product as { compareAtPrice?: string | null }).compareAtPrice ?? null;
   const currency = String((product as { currency?: string }).currency || "INR");
   const productImage = normalizeImageUrl(product.image);
+  const productImages = useMemo(() => {
+    const storedImages = Array.isArray(product.images)
+      ? product.images
+      : [];
+    const normalized = [product.image, ...storedImages]
+      .map((entry) => {
+        if (typeof entry === "string") return normalizeImageUrl(entry, "");
+        if (entry && typeof entry === "object") {
+          const image = entry as Record<string, unknown>;
+          return normalizeImageUrl(image.url || image.src, "");
+        }
+        return "";
+      })
+      .filter(Boolean);
+    return [...new Set(normalized)];
+  }, [product.image, product.images]);
+  const [imageIndex, setImageIndex] = useState(0);
+  useEffect(() => setImageIndex(0), [stableProductId, productImages.length]);
+  const visibleProductImage = productImages[imageIndex] || productImage;
+  const productImageAlts = (product as { imageAlts?: unknown }).imageAlts;
+  const visibleProductAlt = Array.isArray(productImageAlts)
+    ? String(productImageAlts[imageIndex] || product.imageAlt || product.title)
+    : String(product.imageAlt || product.title);
   const stockPillClass = isOutOfStock
     ? "inline-flex bg-slate-200 text-slate-600"
     : "inline-flex bg-[rgb(var(--ss-secondary-rgb)/0.2)] text-[var(--color-brand)]";
@@ -129,12 +152,47 @@ export default function ProductCard({
           style={{ paddingTop: "100%" }}
         >
           <SafeProductImage
-            src={productImage}
-            alt={resolveProductImageAlt((product as { imageAlt?: string }).imageAlt)}
+            src={visibleProductImage}
+            alt={resolveProductImageAlt(visibleProductAlt)}
             style={{ objectFit: "cover" }}
             sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
             className="transition-transform duration-500 md:group-hover:scale-110"
           />
+
+          {productImages.length > 1 ? (
+            <>
+              <button
+                type="button"
+                aria-label={`Previous photo of ${product.title}`}
+                onClick={(event) => {
+                  event.preventDefault();
+                  event.stopPropagation();
+                  setImageIndex((current) => (current - 1 + productImages.length) % productImages.length);
+                }}
+                className="absolute left-2 top-1/2 z-30 grid size-8 -translate-y-1/2 place-items-center rounded-full border border-white/70 bg-white/85 text-lg font-bold text-[#284332] shadow-md backdrop-blur transition hover:bg-white"
+              >
+                ‹
+              </button>
+              <button
+                type="button"
+                aria-label={`Next photo of ${product.title}`}
+                onClick={(event) => {
+                  event.preventDefault();
+                  event.stopPropagation();
+                  setImageIndex((current) => (current + 1) % productImages.length);
+                }}
+                className="absolute right-2 top-1/2 z-30 grid size-8 -translate-y-1/2 place-items-center rounded-full border border-white/70 bg-white/85 text-lg font-bold text-[#284332] shadow-md backdrop-blur transition hover:bg-white"
+              >
+                ›
+              </button>
+              <span
+                aria-live="polite"
+                className="absolute bottom-3 right-3 z-30 rounded-full bg-black/55 px-2 py-1 text-[10px] font-semibold text-white backdrop-blur"
+              >
+                {imageIndex + 1} / {productImages.length}
+              </span>
+            </>
+          ) : null}
 
           <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/[0.38] via-black/[0.02] to-transparent opacity-70" />
 
