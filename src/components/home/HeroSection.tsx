@@ -48,19 +48,18 @@ export default function HeroSection() {
                 "0 1px 2px rgba(255,255,255,0.55), 0 2px 16px rgba(255,255,255,0.40)",
             }}
           >
-            After Monsoon,
+            Make This Winter
             <br />
-            It&rsquo;s the Perfect Time
-            <br />
-            for Succulents
+            A Little Greener
           </h1>
 
           <p
             className="mb-8 max-w-md text-base leading-relaxed text-[#33402d] sm:text-lg"
             style={{ textShadow: "0 1px 2px rgba(255,255,255,0.65)" }}
           >
-            Cooler days, healthier plants, and the best time to grow your succulent
-            collection.
+            Brighten a sunny windowsill or balcony with an easy-care succulent. Find
+            beginner-friendly picks and thoughtful gifts from ₹39, packed with care
+            and delivered across India.
           </p>
 
           <div className="flex flex-wrap items-center gap-3">
@@ -68,7 +67,7 @@ export default function HeroSection() {
               href="/shop"
               className="group inline-flex items-center gap-2 rounded-full bg-[#2f4a3a] px-7 py-3.5 text-sm font-semibold text-white shadow-[0_12px_28px_rgba(23,35,20,0.28)] transition duration-200 hover:-translate-y-0.5 hover:bg-[#263d30] hover:shadow-[0_16px_34px_rgba(23,35,20,0.34)] sm:text-base"
             >
-              Shop Now
+              Shop from ₹39
               <ArrowRight
                 size={18}
                 className="transition-transform duration-200 group-hover:translate-x-1"
@@ -80,7 +79,7 @@ export default function HeroSection() {
               href="/plant-care"
               className="inline-flex items-center rounded-full border border-[#2f4a3a]/40 bg-white/55 px-7 py-3.5 text-sm font-semibold text-[#1f2a1c] backdrop-blur-sm transition duration-200 hover:border-[#2f4a3a]/70 hover:bg-white/80 sm:text-base"
             >
-              Explore Plant Care
+              Get Plant Care Tips
             </Link>
           </div>
         </div>
