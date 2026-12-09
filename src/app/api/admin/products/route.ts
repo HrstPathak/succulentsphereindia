@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { MEDIA_BASE_URL } from "@/lib/media";
 import { requireAdmin } from "@/lib/admin-auth";
 import { getFirebaseDb } from "@/lib/firebase-admin";
 import { invalidateCatalogCache } from "@/lib/commerce";
@@ -37,10 +38,10 @@ async function uploadProductImage(file: File) {
     }
     const directUrl = String(payload?.url || payload?.imageUrl || payload?.data?.url || payload?.path || "").trim();
     if (response.ok && directUrl) {
-      return directUrl.startsWith("http") ? directUrl : `${String(process.env.NEXT_PUBLIC_MEDIA_BASE_URL || "https://whitesmoke-cattle-754161.hostingersite.com").replace(/\/+$/, "")}/${directUrl.replace(/^\/+/, "")}`;
+      return directUrl.startsWith("http") ? directUrl : `${String(MEDIA_BASE_URL || "https://real-darkseagreen-squirrel-92.hostingersite.com").replace(/\/+$/, "")}/${directUrl.replace(/^\/+/, "")}`;
     }
     if (response.ok && typeof payload?.filename === "string") {
-      const base = String(process.env.NEXT_PUBLIC_MEDIA_BASE_URL || process.env.NEXT_PUBLIC_SITE_URL || "https://whitesmoke-cattle-754161.hostingersite.com").replace(/\/+$/, "");
+      const base = String(MEDIA_BASE_URL || process.env.NEXT_PUBLIC_SITE_URL || "https://real-darkseagreen-squirrel-92.hostingersite.com").replace(/\/+$/, "");
       return `${base}/${dir.replace(/^\/+/, "")}/${payload.filename.replace(/^\/+/, "")}`;
     }
     throw new Error(payload?.error || payload?.message || `Image upload failed (${response.status})`);

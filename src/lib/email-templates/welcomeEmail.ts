@@ -14,6 +14,7 @@ import {
   escapeHtml,
   origin,
 } from "./emailChrome";
+import { mediaAsset } from "@/lib/media";
 
 /**
  * The welcome email — sent once, the moment a customer account is created.
@@ -73,14 +74,14 @@ export const WELCOME_IMAGE_SOURCES: {
    * 1240x514 trims wall and table, never the plants, so nothing is lost.
    */
   hero: {
-    url: "https://whitesmoke-cattle-754161.hostingersite.com/sites/images/HomePage/WelcomeEmailHero.webp",
+    url: mediaAsset("sites/images/HomePage/WelcomeEmailHero.webp"),
     width: 620,
     height: 257,
     alt: "Three succulents in cream pots on a wooden table, lit by soft afternoon sun.",
   },
   /** The "What You Can Expect" panel, artwork and all. */
   mid: {
-    url: "https://whitesmoke-cattle-754161.hostingersite.com/sites/images/HomePage/WelcomeEmailMidImage.webp",
+    url: mediaAsset("sites/images/HomePage/WelcomeEmailMidImage.webp"),
     width: 620,
     height: 226,
     alt: "What you can expect: Premium Plants, Safe and Reliable Delivery, Expert Plant Care Tips, and A Greener Community.",
@@ -106,7 +107,7 @@ export const WELCOME_IMAGE_SOURCES: {
    * cropped off; anchored right, the pot sits centred in the frame.
    */
   grow: {
-    url: "https://whitesmoke-cattle-754161.hostingersite.com/sites/images/HomePage/WelcomeEmailLastImage.webp",
+    url: mediaAsset("sites/images/HomePage/WelcomeEmailLastImage.webp"),
     width: 292,
     height: 226,
     coverPosition: "right",

@@ -1,5 +1,6 @@
 import "server-only";
 
+import { MEDIA_BASE_URL } from "@/lib/media";
 import { getFirebaseStorage } from "@/lib/firebase-admin";
 
 function extractUrl(payload: unknown): string {
@@ -66,7 +67,7 @@ async function uploadToHostinger(file: File, dir: string): Promise<string> {
   }
 
   const mediaBase = String(
-    process.env.NEXT_PUBLIC_MEDIA_BASE_URL || "https://whitesmoke-cattle-754161.hostingersite.com",
+    MEDIA_BASE_URL || "https://real-darkseagreen-squirrel-92.hostingersite.com",
   ).replace(/\/+$/, "")
 
   const directUrl = extractUrl(payload)

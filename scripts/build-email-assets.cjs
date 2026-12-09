@@ -53,9 +53,9 @@ const SOURCE = path.join(OUT_DIR, "_source-hero.webp");
 const CONFIRMATION_SOURCE = path.join(OUT_DIR, "_source-order-confirmation.webp");
 
 const DEFAULT_SOURCE_URL =
-  "https://whitesmoke-cattle-754161.hostingersite.com/sites/images/HomePage/EmailTemplateImage.webp";
+  "https://real-darkseagreen-squirrel-92.hostingersite.com/sites/images/HomePage/EmailTemplateImage.webp";
 const DEFAULT_CONFIRMATION_SOURCE_URL =
-  "https://whitesmoke-cattle-754161.hostingersite.com/sites/images/HomePage/OrderConfirmationImage.webp";
+  "https://real-darkseagreen-squirrel-92.hostingersite.com/sites/images/HomePage/OrderConfirmationImage.webp";
 
 /**
  * Panel geometry. The status panel is 620x380 CSS px in the template, so every

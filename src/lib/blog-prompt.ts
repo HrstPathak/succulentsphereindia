@@ -89,7 +89,7 @@ This blog runs through an admin auto-fill parser that reads a leading HTML comme
 <!-- Title : [the actual post title, front-loaded with the primary keyword] -->
 <!-- Excerpt : [2–3 sentences, for listing pages/social preview] -->
 <!-- Tags : [3–6 comma-separated tags, lowercase-hyphenated] -->
-<!-- heroImage : https://whitesmoke-cattle-754161.hostingersite.com/sites/images/blog/[cover-filename].webp -->
+<!-- heroImage : https://real-darkseagreen-squirrel-92.hostingersite.com/sites/images/blog/[cover-filename].webp -->
 \`\`\`
 
 Rules for this block:
@@ -110,7 +110,7 @@ Rules for this block:
 
 - Exactly 2 images inside the visible body (not counting the hero/cover image, which lives only in the \`heroImage\` comment).
 - Every image src follows this exact pattern, with only the filename changing:
-  \`https://whitesmoke-cattle-754161.hostingersite.com/sites/images/blog/[unique-name].webp\`
+  \`https://real-darkseagreen-squirrel-92.hostingersite.com/sites/images/blog/[unique-name].webp\`
 - The filename: lowercase, hyphen-separated, no spaces, no special characters, descriptive of the image content (e.g. \`jade-plant-southeast-corner-balcony\`), always ending in \`.webp\`.
 - The \`alt\` attribute is NOT normal alt text — put a full, descriptive image-generation prompt there instead, written for an AI image generator (composition, lighting, subject, color palette, style, and explicitly "no text, no logos, no people" unless people are needed).
 - The same rule applies to the hero/cover image referenced in the \`heroImage\` comment — it needs its own generation prompt, provided in the image table below, even though it isn't embedded in the body.

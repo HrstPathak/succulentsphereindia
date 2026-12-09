@@ -6,23 +6,30 @@ const { getFirestore } = require("firebase-admin/firestore");
 const WORKSPACE = process.cwd();
 const OUT_DIR = path.join(WORKSPACE, "tmp", "product-image-url-fix");
 
-const IMAGE_ROOTS = [
-  {
-    label: "recovered-product-images-2-products",
-    dir: path.join(WORKSPACE, "public", "recovered-product-images-2-products"),
-    publicBase: "/recovered-product-images-2-products",
-  },
-  {
-    label: "recovered-product-images-2",
-    dir: path.join(WORKSPACE, "public", "recovered-product-images-2"),
-    publicBase: "/recovered-product-images-2",
-  },
-  {
-    label: "recovered-product-images",
-    dir: path.join(WORKSPACE, "public", "recovered-product-images"),
-    publicBase: "/recovered-product-images",
-  },
-];
+const IMAGE_ROOT_OVERRIDE = (() => {
+  const index = process.argv.indexOf("--image-root");
+  return index >= 0 ? process.argv[index + 1] || "" : "";
+})();
+
+const IMAGE_ROOTS = IMAGE_ROOT_OVERRIDE
+  ? [{ label: "specified-image-root", dir: path.resolve(IMAGE_ROOT_OVERRIDE), publicBase: "/products" }]
+  : [
+      {
+        label: "recovered-product-images-2-products",
+        dir: path.join(WORKSPACE, "public", "recovered-product-images-2-products"),
+        publicBase: "/recovered-product-images-2-products",
+      },
+      {
+        label: "recovered-product-images-2",
+        dir: path.join(WORKSPACE, "public", "recovered-product-images-2"),
+        publicBase: "/recovered-product-images-2",
+      },
+      {
+        label: "recovered-product-images",
+        dir: path.join(WORKSPACE, "public", "recovered-product-images"),
+        publicBase: "/recovered-product-images",
+      },
+    ];
 
 const IMAGE_EXTENSIONS = new Set([".avif", ".gif", ".jpeg", ".jpg", ".png", ".webp"]);
 

@@ -12,6 +12,7 @@ import DeferredMarketingScripts from "../components/analytics/DeferredMarketingS
 import ServiceWorkerRegistration from "@/components/analytics/ServiceWorkerRegistration";
 import { SITE_NAME, SITE_URL } from "@/lib/seo";
 import { buildOrganizationStructuredData, toJsonLd } from "@/lib/structured-data";
+import { MEDIA_BASE_URL } from "@/lib/media";
 
 const inter = Inter({ subsets: ["latin"], display: "swap", variable: "--font-sans" });
 const playfair = Playfair_Display({ subsets: ["latin"], display: "swap", variable: "--font-serif" });
@@ -59,11 +60,9 @@ export const viewport: Viewport = {
 // mobile. `crossOrigin` keeps those responses CORS-eligible for the optimizer.
 const MEDIA_HOST = (() => {
   try {
-    return new URL(
-      process.env.NEXT_PUBLIC_MEDIA_BASE_URL || "https://whitesmoke-cattle-754161.hostingersite.com",
-    );
+    return new URL(MEDIA_BASE_URL);
   } catch {
-    return new URL("https://whitesmoke-cattle-754161.hostingersite.com");
+    return new URL("https://real-darkseagreen-squirrel-92.hostingersite.com");
   }
 })();
 

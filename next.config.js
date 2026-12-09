@@ -21,7 +21,7 @@ const nextConfig = {
     // arbitrary third-party URLs through your Vercel bandwidth. These entries
     // must stay in sync with OPTIMIZABLE_HOSTS in src/lib/imageUrl.ts.
     remotePatterns: [
-      { protocol: 'https', hostname: 'whitesmoke-cattle-754161.hostingersite.com', pathname: '/**' },
+      { protocol: 'https', hostname: 'real-darkseagreen-squirrel-92.hostingersite.com', pathname: '/**' },
       { protocol: 'https', hostname: '*.hostingersite.com', pathname: '/**' },
       { protocol: 'https', hostname: '*.hostinger.com', pathname: '/**' },
       { protocol: 'https', hostname: 'images.unsplash.com', pathname: '/**' },

@@ -1,3 +1,7 @@
+import { MEDIA_BASE_URL } from "./media";
+
+const LEGACY_MEDIA_HOST = "whitesmoke-cattle-754161.hostingersite.com";
+
 function isRelativeAssetPath(value: string) {
   return value.startsWith("/") || value.startsWith("data:");
 }
@@ -11,6 +15,11 @@ export function normalizeImageUrl(input: unknown, fallback = "/assets/product-1.
 
   try {
     const url = new URL(candidate);
+    if (url.hostname.toLowerCase() === LEGACY_MEDIA_HOST) {
+      const mediaBase = new URL(MEDIA_BASE_URL);
+      url.protocol = mediaBase.protocol;
+      url.host = mediaBase.host;
+    }
     return url.toString();
   } catch {
     return fallback;
@@ -23,7 +32,7 @@ export function normalizeImageUrl(input: unknown, fallback = "/assets/product-1.
  * allowlist in next.config.js.
  */
 const OPTIMIZABLE_HOSTS = [
-  "whitesmoke-cattle-754161.hostingersite.com",
+  "real-darkseagreen-squirrel-92.hostingersite.com",
 ];
 
 const OPTIMIZABLE_HOST_SUFFIXES = [
