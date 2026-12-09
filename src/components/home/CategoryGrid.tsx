@@ -1,20 +1,20 @@
 import Image from "next/image";
 import { SHIMMER_BLUR_DATA_URL } from "@/lib/image-placeholder";
 import { shouldBypassImageOptimization } from "@/lib/imageUrl";
-import { mediaAsset } from "@/lib/media";
+import { localMediaAsset } from "@/lib/media";
 
 const categories = [
   {
     title: "Succulent Plants",
     href: "/collections/succulents",
-    img: mediaAsset("sites/images/CategorySucculentCollection.webp"),
+    img: localMediaAsset("sites/images/9379385ad4-Category_SucculentPlant.png"),
     subtitle: "Explore collection",
     badge: "Featured",
   },
   {
     title: "Succulents at ₹39",
     href: "/collections/succulents-under-40",
-    img: mediaAsset("sites/images/Category39Collection.webp"),
+    img: "/images/succulent-collection.webp",
     // The "39Rs" price is printed on the left of the artwork. The card image
     // box is near-square on mobile (2-col grid) while the source is 4:3, so
     // object-fit:cover crops the sides and sliced the price in half. Anchor to
@@ -27,7 +27,7 @@ const categories = [
   {
     title: "Combo Offer",
     href: "/combo",
-    img: mediaAsset("sites/images/CategoryComboSection.webp"),
+    img: localMediaAsset("sites/images/77f60e9fdc-Succulent_combo_set_with_free_delivery.png"),
     imgPosition: "50% 35%",
     spanMobile: true,
     // The "Free Delivery" artwork is printed into this image, and the badge
@@ -38,7 +38,7 @@ const categories = [
   {
     title: "Cacti Collection",
     href: "/collections/cactus",
-    img: mediaAsset("sites/images/CategoryCactiCollection.webp"),
+    img: localMediaAsset("sites/images/6f121b8fe3-Category_CactusCollection.webp"),
     imgPosition: "50% 30%",
     subtitle: "Explore collection",
     badge: "Featured",
@@ -46,7 +46,7 @@ const categories = [
   {
     title: "Beginner Friendly",
     href: "/collections/beginner-friendly",
-    img: mediaAsset("sites/images/1a688c970b-Category_BeginnerFriendly.png"),
+    img: localMediaAsset("sites/images/1a688c970b-Category_BeginnerFriendly.png"),
     subtitle: "Explore collection",
     badge: "Featured",
   },

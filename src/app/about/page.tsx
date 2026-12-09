@@ -2,7 +2,7 @@
 import Link from "next/link";
 import TrustBar from "../../components/TrustBar";
 import { SITE_URL } from "@/lib/seo";
-import { mediaAsset } from "@/lib/media";
+import { localMediaAsset } from "@/lib/media";
 
 export const metadata: Metadata = {
   title: "About Us | Succulent Sphere — Premium Succulent Plants Online India",
@@ -187,7 +187,7 @@ export default function AboutPage() {
               className="relative h-40 bg-cover bg-center"
               style={{
                 backgroundImage:
-                  `linear-gradient(180deg, rgba(18,28,24,0.08) 0%, rgba(18,28,24,0.18) 100%), url('${mediaAsset("sites/images/6898d28609-Carefully_sourced.webp")}')`,
+                  `linear-gradient(180deg, rgba(18,28,24,0.08) 0%, rgba(18,28,24,0.18) 100%), url('${localMediaAsset("sites/images/6898d28609-Carefully_sourced.webp")}')`,
               }}
             />
             <div className="p-6">
@@ -201,7 +201,7 @@ export default function AboutPage() {
               className="relative h-40 bg-cover bg-center"
               style={{
                 backgroundImage:
-                  `linear-gradient(180deg, rgba(18,28,24,0.08) 0%, rgba(18,28,24,0.18) 100%), url('${mediaAsset("sites/images/6bb6171e40-Custom_Packed.webp")}')`,
+                  `linear-gradient(180deg, rgba(18,28,24,0.08) 0%, rgba(18,28,24,0.18) 100%), url('${localMediaAsset("sites/images/6bb6171e40-Custom_Packed.webp")}')`,
               }}
             />
             <div className="p-6">
@@ -215,7 +215,7 @@ export default function AboutPage() {
               className="relative h-40 bg-cover bg-center"
               style={{
                 backgroundImage:
-                  `linear-gradient(180deg, rgba(18,28,24,0.08) 0%, rgba(18,28,24,0.18) 100%), url('${mediaAsset("sites/images/e815a6e461-Delived_Fresh.webp")}')`,
+                  `linear-gradient(180deg, rgba(18,28,24,0.08) 0%, rgba(18,28,24,0.18) 100%), url('${localMediaAsset("sites/images/e815a6e461-Delived_Fresh.webp")}')`,
               }}
             />
             <div className="p-6">

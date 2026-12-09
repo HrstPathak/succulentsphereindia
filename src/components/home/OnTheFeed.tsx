@@ -2,39 +2,39 @@
 import { useRef, useState, useEffect } from "react";
 import Image from "next/image";
 import { SHIMMER_BLUR_DATA_URL } from "@/lib/image-placeholder";
-import { mediaAsset } from "@/lib/media";
+import { localMediaAsset } from "@/lib/media";
 import { shouldBypassImageOptimization } from "@/lib/imageUrl";
 
 // ─── Replace these with your hosted product/lifestyle video URLs ────────────
 const VIDEOS = [
   {
     id: 1,
-    src: mediaAsset("sites/videos/91c4ec8634-311ceaee95a74c1095c42633a60a1ddb.mp4"),
-    poster: mediaAsset("sites/images/e46dc99640-String_Of_Pearls_Elegant_Trailing_Succulent.png"),
+    src: localMediaAsset("sites/videos/91c4ec8634-311ceaee95a74c1095c42633a60a1ddb.mp4"),
+    poster: localMediaAsset("sites/images/e46dc99640-String_Of_Pearls_Elegant_Trailing_Succulent.png"),
     label: "@succulentsphere",
   },
   {
     id: 2,
-    src: mediaAsset("sites/videos/7af6c70339-4e662069ff444f57b0e5d93899d435e6.mp4"),
-    poster: mediaAsset("sites/images/27bf3d6711-Chinese_Dunce_cap_Succulent.jpg"),
+    src: localMediaAsset("sites/videos/7af6c70339-4e662069ff444f57b0e5d93899d435e6.mp4"),
+    poster: localMediaAsset("sites/images/27bf3d6711-Chinese_Dunce_cap_Succulent.jpg"),
     label: "@succulentsphere",
   },
   {
     id: 3,
-    src: mediaAsset("sites/videos/e366e30bab-782264ef0d3c4a96b6a500630e1c86d4.mp4"),
-    poster: mediaAsset("sites/images/b9dc289798-Lime_Green_Sencio.jpg"),
+    src: localMediaAsset("sites/videos/e366e30bab-782264ef0d3c4a96b6a500630e1c86d4.mp4"),
+    poster: localMediaAsset("sites/images/b9dc289798-Lime_Green_Sencio.jpg"),
     label: "@succulentsphere",
   },
   {
     id: 4,
-    src: mediaAsset("sites/videos/4b2b269e6b-eb7038fec6c24aea95dfe72f44a5845b.mp4"),
-    poster: mediaAsset("sites/images/5803e6d87b-Variegated_Gollum_Jade_succulent.jpg"),
+    src: localMediaAsset("sites/videos/4b2b269e6b-eb7038fec6c24aea95dfe72f44a5845b.mp4"),
+    poster: localMediaAsset("sites/images/5803e6d87b-Variegated_Gollum_Jade_succulent.jpg"),
     label: "@succulentsphere",
   },
   {
     id: 5,
-    src: mediaAsset("sites/videos/1f6ce48abb-d5aa7434c06e42a0b66028750bbd4cd5.mp4"),
-    poster: mediaAsset("sites/images/35726c5377-Haworthia_Cymbiformis_Pallida_Angle_View.png"),
+    src: localMediaAsset("sites/videos/1f6ce48abb-d5aa7434c06e42a0b66028750bbd4cd5.mp4"),
+    poster: localMediaAsset("sites/images/35726c5377-Haworthia_Cymbiformis_Pallida_Angle_View.png"),
     label: "@succulentsphere",
   },
 ];

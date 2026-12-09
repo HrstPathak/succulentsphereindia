@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import TrustBar from "../../components/TrustBar";
 import CollectionCards from "../../components/collections/CollectionCards";
-import { mediaAsset } from "@/lib/media";
+import { localMediaAsset } from "@/lib/media";
 
 export const metadata: Metadata = {
   title: {
@@ -39,7 +39,7 @@ const COLLECTIONS: CollectionCard[] = [
     description: "Handpicked premium succulents to enrich your home and workspace.",
     // Same artwork the home page CategoryGrid uses for its "Succulent Plants"
     // card, so both pages show identical imagery for this collection.
-    image: mediaAsset("sites/images/CategorySucculentCollection.webp"),
+    image: localMediaAsset("sites/images/9379385ad4-Category_SucculentPlant.png"),
     color: "#577a66",
     vibe: "Calm and sculptural",
   },
@@ -47,7 +47,7 @@ const COLLECTIONS: CollectionCard[] = [
     id: "succulents-under-40",
     name: "39rs Succulent Collection",
     description: "Budget-friendly succulents priced at ₹39 for desks, gifting, and first plant buys.",
-    image: mediaAsset("sites/images/Category39Collection.webp"),
+    image: "/images/succulent-collection.webp",
     color: "#7a8f5f",
     vibe: "Budget-friendly and easy",
     href: "/collections/succulents-under-40",
@@ -59,7 +59,7 @@ const COLLECTIONS: CollectionCard[] = [
     id: "combo",
     name: "Combo Collection",
     description: "Curated plant combos bundled together for ready-made greenery and extra savings.",
-    image: mediaAsset("sites/images/CategoryComboSection.webp"),
+    image: localMediaAsset("sites/images/77f60e9fdc-Succulent_combo_set_with_free_delivery.png"),
     color: "#8b6f4e",
     vibe: "Bundled and value-packed",
     href: "/combo",
@@ -78,7 +78,7 @@ const COLLECTIONS: CollectionCard[] = [
     description: "Unique desert cacti with stunning shapes and colors.",
     // Same artwork + crop anchor as the home page CategoryGrid cacti card, so
     // both pages show identical imagery for this collection.
-    image: mediaAsset("sites/images/CategoryCactiCollection.webp"),
+    image: localMediaAsset("sites/images/6f121b8fe3-Category_CactusCollection.webp"),
     color: "#8fa366",
     vibe: "Bold and architectural",
     href: "/collections/cactus",
@@ -91,7 +91,7 @@ const COLLECTIONS: CollectionCard[] = [
     id: "beginner-friendly",
     name: "Beginner Friendly Plant",
     description: "Easy-care succulent and cactus picks for first-time plant parents.",
-    image: mediaAsset("sites/images/1a688c970b-Category_BeginnerFriendly.png"),
+    image: localMediaAsset("sites/images/1a688c970b-Category_BeginnerFriendly.png"),
     color: "#6f8b6a",
     vibe: "Forgiving and beginner-safe",
     href: "/collections/beginner-friendly",

@@ -22,3 +22,8 @@ export const MEDIA_BASE_URL = (() => {
 export function mediaAsset(relativePath: string): string {
   return `${MEDIA_BASE_URL}/${relativePath.replace(/^\/+/, "")}`;
 }
+
+/** Public files bundled with this app are served from its own origin. */
+export function localMediaAsset(relativePath: string): string {
+  return `/${relativePath.replace(/^\/+/, "")}`;
+}

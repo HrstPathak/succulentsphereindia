@@ -1,14 +1,16 @@
 ﻿import Image from "next/image";
 import Link from "next/link";
 import { SHIMMER_BLUR_DATA_URL } from "@/lib/image-placeholder";
-import { mediaAsset } from "@/lib/media";
+import { localMediaAsset } from "@/lib/media";
 import { shouldBypassImageOptimization } from "@/lib/imageUrl";
 
-const posts = [1, 2, 3, 4, 5, 6, 7].map((n) => ({
-  id: n,
-  img: mediaAsset("sites/images/Insta" + n + ".webp"),
-  alt: "Succulent plant inspiration from Instagram post " + n,
-}));
+const posts = [
+  { image: "e46dc99640-String_Of_Pearls_Elegant_Trailing_Succulent.png", alt: "String of pearls succulent" },
+  { image: "27bf3d6711-Chinese_Dunce_cap_Succulent.jpg", alt: "Chinese dunce cap succulent" },
+  { image: "b9dc289798-Lime_Green_Sencio.jpg", alt: "Lime green Senecio succulent" },
+  { image: "5803e6d87b-Variegated_Gollum_Jade_succulent.jpg", alt: "Variegated Gollum jade succulent" },
+  { image: "35726c5377-Haworthia_Cymbiformis_Pallida_Angle_View.png", alt: "Haworthia cymbiformis pallida" },
+].map((post, index) => ({ id: index + 1, img: localMediaAsset(`sites/images/${post.image}`), alt: post.alt }));
 
 export default function InstagramFeed() {
   return (

@@ -3,11 +3,11 @@ import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 
 import { SHIMMER_BLUR_DATA_URL } from "@/lib/image-placeholder";
-import { mediaAsset } from "@/lib/media";
+import { localMediaAsset } from "@/lib/media";
 import { shouldBypassImageOptimization } from "@/lib/imageUrl";
 
 const heroImage = {
-  src: mediaAsset("sites/images/HomePage/AfterMonsoonHero.webp"),
+  src: localMediaAsset("sites/images/HomePage/AfterMonsoonHero.webp"),
   alt: "Sunlit succulent in a stone pot against misty monsoon hills",
 };
 
