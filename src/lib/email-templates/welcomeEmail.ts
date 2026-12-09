@@ -74,14 +74,14 @@ export const WELCOME_IMAGE_SOURCES: {
    * 1240x514 trims wall and table, never the plants, so nothing is lost.
    */
   hero: {
-    url: mediaAsset("sites/images/HomePage/WelcomeEmailHero.webp"),
+    url: mediaAsset("sites/images/HomePage/welcome-hero.webp"),
     width: 620,
     height: 257,
     alt: "Three succulents in cream pots on a wooden table, lit by soft afternoon sun.",
   },
   /** The "What You Can Expect" panel, artwork and all. */
   mid: {
-    url: mediaAsset("sites/images/HomePage/WelcomeEmailMidImage.webp"),
+    url: mediaAsset("sites/images/HomePage/welcome-mid.webp"),
     width: 620,
     height: 226,
     alt: "What you can expect: Premium Plants, Safe and Reliable Delivery, Expert Plant Care Tips, and A Greener Community.",
@@ -107,7 +107,7 @@ export const WELCOME_IMAGE_SOURCES: {
    * cropped off; anchored right, the pot sits centred in the frame.
    */
   grow: {
-    url: mediaAsset("sites/images/HomePage/WelcomeEmailLastImage.webp"),
+    url: mediaAsset("sites/images/HomePage/welcome-grow.webp"),
     width: 292,
     height: 226,
     coverPosition: "right",
@@ -118,7 +118,7 @@ export const WELCOME_IMAGE_SOURCES: {
 /**
  * Known limitation of the supplied artwork, recorded here so it is not lost.
  *
- * WelcomeEmailMidImage.webp ships its heading, four pillar titles and four
+ * welcome-mid.webp ships its heading, four pillar titles and four
  * bodies as pixels. The source is 2078px wide and renders at 620px — a 0.30x
  * reduction — which puts the pillar body copy near 9px, below the readable
  * floor for email and effectively illegible on a phone.
@@ -130,7 +130,7 @@ export const WELCOME_IMAGE_SOURCES: {
  * fix if the copy ever has to be readable at phone size.
  */
 export const WELCOME_MID_IMAGE_NOTE =
-  "WelcomeEmailMidImage.webp bakes its heading and four pillars in as pixels. " +
+  "welcome-mid.webp bakes its heading and four pillars in as pixels. " +
   "2078px wide rendered at 620px is a 0.30x reduction, putting the body copy " +
   "near 9px. Used as supplied; rebuild as table markup if it must be read on a phone.";
 

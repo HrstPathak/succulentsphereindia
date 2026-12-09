@@ -122,11 +122,11 @@ export function origin(value: string | undefined | null, fallback: string) {
 }
 
 /**
- * Resolves the origin that hosts /public/images/email.
+ * Resolves the origin that hosts /sites/images/email.
  *
  * ORDER_EMAIL_ASSET_BASE_URL exists so the email assets can be moved to a
- * dedicated image host without touching code; NEXT_PUBLIC_SITE_URL is the
- * normal case because Vercel serves /public at the apex.
+ * dedicated image host without touching code. In production this is the
+ * Hostinger origin configured in ORDER_EMAIL_ASSET_BASE_URL.
  */
 export function assetBaseUrl(explicit?: string | null) {
   return origin(
@@ -137,9 +137,9 @@ export function assetBaseUrl(explicit?: string | null) {
   );
 }
 
-/** Resolves a committed asset in /public/images/email to an absolute URL. */
+/** Resolves an email asset in Hostinger's /sites/images/email folder. */
 export function assetUrl(base: string, file: string) {
-  return `${base}/images/email/${file}`;
+  return `${base}/sites/images/email/${file}`;
 }
 
 /** Hidden filler so the inbox snippet is never padded out with the wordmark. */
