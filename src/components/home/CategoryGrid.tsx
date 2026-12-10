@@ -45,8 +45,11 @@ const categories = [
     title: "Beginner Friendly",
     href: "/collections/beginner-friendly",
     img: mediaAsset("sites/images/HomePage/category-section/BeginnerFriendly.webp"),
+    // This artwork includes typography in the image itself. Keep the full
+    // composition visible on narrow cards and avoid placing a badge over it.
+    containImageOnMobile: true,
+    hideBadge: true,
     subtitle: "Explore collection",
-    badge: "Featured",
   },
 ];
 

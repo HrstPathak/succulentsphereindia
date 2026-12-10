@@ -15,6 +15,8 @@ type CollectionItem = {
   href?: string;
   /** object-position anchor so cropped artwork keeps its printed details. */
   imgPosition?: string;
+  /** Preserve the full composition when artwork includes printed text. */
+  containImage?: boolean;
   /**
    * Drop the coloured vibe pill. Use when the pill would overlap text that is
    * printed into the artwork itself.
@@ -48,17 +50,17 @@ export default function CollectionCards({ collections }: { collections: Collecti
           "group relative overflow-hidden rounded-2xl border border-black/5 bg-white shadow-[0_14px_28px_rgba(9,20,14,0.12)] transition duration-500 hover:-translate-y-1 hover:shadow-[0_24px_44px_rgba(9,20,14,0.18)] dark:border-white/10 dark:bg-[#0b1722] dark:shadow-[0_14px_28px_rgba(0,0,0,0.5)]";
 
         const cardBody = (
-          <div className="relative h-72 overflow-hidden bg-gray-200">
+          <div className={`relative h-72 overflow-hidden ${collection.containImage ? "bg-[#f7f4ee]" : "bg-gray-200"}`}>
             <Image
               src={imageUrl}
               alt={collection.name}
               fill
               sizes="(max-width: 768px) 100vw, (max-width: 1280px) 50vw, 20vw"
               unoptimized={shouldBypassImageOptimization(imageUrl)}
-              style={{ objectFit: "cover", objectPosition: collection.imgPosition ?? "center" }}
-              className="transition-transform duration-700 group-hover:scale-110"
+              style={{ objectFit: collection.containImage ? "contain" : "cover", objectPosition: collection.imgPosition ?? "center" }}
+              className={collection.containImage ? "" : "transition-transform duration-700 group-hover:scale-110"}
             />
-            <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(7,11,9,0.14)_0%,rgba(7,11,9,0.34)_48%,rgba(7,11,9,0.78)_100%)]" />
+            <div className={`absolute inset-0 ${collection.containImage ? "bg-[linear-gradient(180deg,rgba(7,11,9,0.02)_0%,rgba(7,11,9,0.06)_48%,rgba(7,11,9,0.35)_100%)]" : "bg-[linear-gradient(180deg,rgba(7,11,9,0.14)_0%,rgba(7,11,9,0.34)_48%,rgba(7,11,9,0.78)_100%)]"}`} />
             {!collection.hideVibe && (
               <div
                 className="absolute left-4 top-4 rounded-full border border-white/40 px-3 py-1 text-[11px] font-medium uppercase tracking-[0.12em] text-white/90 backdrop-blur"
