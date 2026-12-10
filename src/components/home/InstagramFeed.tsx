@@ -6,6 +6,7 @@ import { shouldBypassImageOptimization } from "@/lib/imageUrl";
 
 const posts = [
   { image: "Insta1.webp", alt: "Trailing succulent in a cream planter" },
+  { image: "Insta2.webp", alt: "Customer unboxing a Succulent Sphere order in Karnataka" },
   { image: "Insta3.webp", alt: "Blue-green succulents in a white planter" },
   { image: "Insta4.webp", alt: "Upright green succulent in a white pot" },
   { image: "Insta5.webp", alt: "Gollum jade succulent in a white planter" },
