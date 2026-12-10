@@ -7,7 +7,7 @@ const categories = [
   {
     title: "Succulent Plants",
     href: "/collections/succulents",
-    img: mediaAsset("sites/images/CategorySucculentCollection.webp"),
+    img: mediaAsset("sites/images/HomePage/category-section/SucculentCategory.webp"),
     subtitle: "Explore collection",
     badge: "Featured",
   },
@@ -38,7 +38,7 @@ const categories = [
   {
     title: "Cacti Collection",
     href: "/collections/cactus",
-    img: mediaAsset("sites/images/CategoryCactiCollection.webp"),
+    img: mediaAsset("sites/images/HomePage/category-section/CactusCategory.webp"),
     imgPosition: "50% 30%",
     subtitle: "Explore collection",
     badge: "Featured",
