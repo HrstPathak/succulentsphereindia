@@ -1,16 +1,21 @@
 ﻿import Image from "next/image";
 import Link from "next/link";
 import { SHIMMER_BLUR_DATA_URL } from "@/lib/image-placeholder";
-import { localMediaAsset } from "@/lib/media";
+import { mediaAsset } from "@/lib/media";
 import { shouldBypassImageOptimization } from "@/lib/imageUrl";
 
 const posts = [
-  { image: "e46dc99640-String_Of_Pearls_Elegant_Trailing_Succulent.png", alt: "String of pearls succulent" },
-  { image: "27bf3d6711-Chinese_Dunce_cap_Succulent.jpg", alt: "Chinese dunce cap succulent" },
-  { image: "b9dc289798-Lime_Green_Sencio.jpg", alt: "Lime green Senecio succulent" },
-  { image: "5803e6d87b-Variegated_Gollum_Jade_succulent.jpg", alt: "Variegated Gollum jade succulent" },
-  { image: "35726c5377-Haworthia_Cymbiformis_Pallida_Angle_View.png", alt: "Haworthia cymbiformis pallida" },
-].map((post, index) => ({ id: index + 1, img: localMediaAsset(`sites/images/${post.image}`), alt: post.alt }));
+  { image: "Insta1.webp", alt: "Trailing succulent in a cream planter" },
+  { image: "Insta3.webp", alt: "Blue-green succulents in a white planter" },
+  { image: "Insta4.webp", alt: "Upright green succulent in a white pot" },
+  { image: "Insta5.webp", alt: "Gollum jade succulent in a white planter" },
+  { image: "Insta6.webp", alt: "Haworthia succulent in a white bowl" },
+  { image: "Insta7.webp", alt: "Succulent plant from the Succulent Sphere collection" },
+].map((post, index) => ({
+  id: index + 1,
+  img: mediaAsset(`sites/images/HomePage/Instagram-section/${post.image}`),
+  alt: post.alt,
+}));
 
 export default function InstagramFeed() {
   return (
