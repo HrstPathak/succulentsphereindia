@@ -14,7 +14,7 @@ const heroImage = {
 
 export default function HeroSection() {
   return (
-    <section className="ss-hero relative flex w-full min-h-[520px] items-center overflow-hidden sm:min-h-[560px] lg:min-h-[640px]">
+    <section className="ss-hero relative isolate flex w-full min-h-[520px] items-center overflow-hidden sm:min-h-[560px] lg:min-h-[640px]">
       <Image
         src={heroImage.src}
         alt={heroImage.alt}
@@ -27,14 +27,24 @@ export default function HeroSection() {
         quality={80}
         /* Narrow screens crop the 16:9 source hard; biasing the crop right keeps
            the potted succulent in frame instead of slicing it off. */
-        className="object-cover object-[72%_50%] sm:object-center"
+        className="z-0 object-cover object-[72%_50%] sm:object-center"
         sizes="100vw"
       />
 
-      {/* Cool winter tint with a stronger left edge keeps the sale copy legible. */}
+      {/* Keep the image and snow beneath the copy. */}
       <div aria-hidden="true" className={styles.imageShade} />
+      <Image
+        src="/images/snow03.gif"
+        alt=""
+        aria-hidden="true"
+        draggable={false}
+        fill
+        unoptimized
+        className={styles.snowfall}
+        sizes="100vw"
+      />
 
-      <div className="container relative z-10 mx-auto flex h-full items-center px-6 sm:px-4">
+      <div className="container relative z-20 mx-auto flex h-full items-center px-6 sm:px-4">
         <div className={styles.mobileCopy}>
           <div className={styles.saleLabel}>
             <span aria-hidden="true" className={styles.saleRule} />

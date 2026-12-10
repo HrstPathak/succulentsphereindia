@@ -13,6 +13,7 @@
 .imageShade {
   position: absolute;
   inset: 0;
+  z-index: 10;
   background: linear-gradient(
     90deg,
     rgba(0, 0, 0, 0.44) 0%,
@@ -20,6 +21,14 @@
     rgba(0, 0, 0, 0.08) 72%,
     rgba(0, 0, 0, 0) 100%
   );
+}
+
+.snowfall {
+  z-index: 15;
+  object-fit: cover;
+  opacity: 0.78;
+  pointer-events: none;
+  user-select: none;
 }
 
 .saleLabel {
