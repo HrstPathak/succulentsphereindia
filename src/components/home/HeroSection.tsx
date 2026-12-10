@@ -5,6 +5,7 @@ import { ArrowRight, Snowflake } from "lucide-react";
 import { SHIMMER_BLUR_DATA_URL } from "@/lib/image-placeholder";
 import { localMediaAsset } from "@/lib/media";
 import { shouldBypassImageOptimization } from "@/lib/imageUrl";
+import styles from "./HeroSection.module.css";
 
 const heroImage = {
   src: localMediaAsset("sites/images/HomePage/AfterMonsoonHero.webp"),
@@ -37,7 +38,38 @@ export default function HeroSection() {
       />
 
       <div className="container relative z-10 mx-auto flex h-full items-center px-6 sm:px-4">
-        <div className="max-w-xl text-white">
+        <div className={styles.mobileCopy}>
+          <div className={styles.saleLabel}>
+            <span aria-hidden="true" className={styles.saleRule} />
+            <span className={styles.saleText}>
+              <Snowflake size={18} strokeWidth={1.6} aria-hidden="true" />
+              <span>Winter Sale</span>
+            </span>
+            <span aria-hidden="true" className={styles.saleRule} />
+          </div>
+          <h1 className={styles.mobileHeadline}>
+            Bring Home
+            <br />
+            The Winter
+            <br />
+            <span>Vibes</span>
+          </h1>
+          <p className={styles.mobileDescription}>
+            Cozy up your space with beautiful succulents &amp; planters.
+            <br />
+            Up to <strong>40% off</strong> this winter.
+          </p>
+          <div className={styles.mobileActions}>
+            <Link href="/shop" className={styles.primaryAction}>
+              Shop the Winter Sale <ArrowRight size={18} aria-hidden="true" />
+            </Link>
+            <Link href="/plant-care" className={styles.secondaryAction}>
+              Get Plant Care Tips
+            </Link>
+          </div>
+        </div>
+
+        <div className={`${styles.desktopCopy} max-w-xl text-white`}>
           <div className="mb-3 flex items-center gap-3 text-[10px] font-semibold uppercase tracking-[0.32em] text-white/90 sm:text-xs">
             <span aria-hidden="true" className="h-px w-7 bg-white/65 sm:w-10" />
             <span className="flex flex-col items-center gap-1">

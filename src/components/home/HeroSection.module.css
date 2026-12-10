@@ -1,0 +1,131 @@
+.mobileCopy {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 370px;
+  color: #fff;
+}
+
+.desktopCopy {
+  display: none;
+}
+
+.saleLabel {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: max-content;
+  margin-bottom: 16px;
+  color: rgba(255, 255, 255, 0.95);
+}
+
+.saleRule {
+  display: block;
+  width: 24px;
+  height: 1px;
+  background: rgba(255, 255, 255, 0.68);
+}
+
+.saleText {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  font-family: var(--font-sans), sans-serif;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.28em;
+  line-height: 1;
+  text-transform: uppercase;
+  text-shadow: 0 1px 7px rgba(4, 15, 27, 0.65);
+}
+
+.mobileHeadline {
+  margin: 0 0 16px;
+  color: #fff;
+  font-family: var(--font-serif), Georgia, serif;
+  font-size: 46px;
+  font-weight: 400;
+  letter-spacing: -0.035em;
+  line-height: 0.94;
+  text-shadow: 0 2px 14px rgba(4, 15, 27, 0.5);
+}
+
+.mobileHeadline span {
+  color: #d9ed9d;
+  font-style: italic;
+  font-weight: 600;
+}
+
+.mobileDescription {
+  max-width: 350px;
+  margin: 0 0 20px;
+  color: rgba(255, 255, 255, 0.96);
+  font-family: var(--font-sans), sans-serif;
+  font-size: 15px;
+  line-height: 1.5;
+  text-shadow: 0 1px 8px rgba(4, 15, 27, 0.7);
+}
+
+.mobileDescription strong {
+  color: #fff;
+  font-weight: 700;
+}
+
+.mobileActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.primaryAction,
+.secondaryAction {
+  display: inline-flex;
+  min-height: 48px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border-radius: 999px;
+  padding: 0 22px;
+  font-family: var(--font-sans), sans-serif;
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.primaryAction {
+  background: #2f4a3a;
+  color: #fff;
+  box-shadow: 0 12px 28px rgba(23, 35, 20, 0.3);
+}
+
+.secondaryAction {
+  border: 1px solid rgba(255, 255, 255, 0.82);
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+  backdrop-filter: blur(4px);
+}
+
+@media (min-width: 640px) {
+  .mobileCopy {
+    display: none;
+  }
+
+  .desktopCopy {
+    display: block;
+  }
+}
+
+@media (max-width: 380px) {
+  .mobileHeadline {
+    font-size: 42px;
+  }
+
+  .primaryAction,
+  .secondaryAction {
+    padding-inline: 18px;
+    font-size: 13px;
+  }
+}
