@@ -73,11 +73,11 @@ const fixtureName = arg("fixture", "cod_deposit").trim();
  */
 const IMG = {
   pinkMoonstone:
-    "https://whitesmoke-cattle-754161.hostingersite.com/products/pink-moonstone-pachyphytum-oviferum-pearl-pink-egg-leaf-succulent/1-Gemini_Generated_Image_5act835act835act.png",
+    "https://real-darkseagreen-squirrel-92.hostingersite.com/products/pink-moonstone-pachyphytum-oviferum-pearl-pink-egg-leaf-succulent/1-Gemini_Generated_Image_5act835act835act.png",
   whiteMoonstone:
-    "https://whitesmoke-cattle-754161.hostingersite.com/products/moonstone-pachyphytum-oviferum-pearl-white-egg-leaf-succulent/1-moonsone_succulent.jpg",
+    "https://real-darkseagreen-squirrel-92.hostingersite.com/products/moonstone-pachyphytum-oviferum-pearl-white-egg-leaf-succulent/1-moonsone_succulent.jpg",
   bunnyEar:
-    "https://whitesmoke-cattle-754161.hostingersite.com/products/bunny-ear-yellow-cactus-opuntia-red-polka-dot-decorative-cactus/1-Yello_Bunny_Cactus_in_white_pot.png",
+    "https://real-darkseagreen-squirrel-92.hostingersite.com/products/bunny-ear-yellow-cactus-opuntia-red-polka-dot-decorative-cactus/1-Yello_Bunny_Cactus_in_white_pot.png",
 };
 
 /**

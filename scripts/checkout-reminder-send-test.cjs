@@ -70,7 +70,7 @@ const thumbnails = loadTypeScriptWithMocks(
     title: "Pink Moonstone Succulent",
     quantity: 1,
     price: 199,
-    image: "https://whitesmoke-cattle-754161.hostingersite.com/products/pink-moonstone-pachyphytum-oviferum-pearl-pink-egg-leaf-succulent/1-Gemini_Generated_Image_5act835act835act.png",
+    image: "https://real-darkseagreen-squirrel-92.hostingersite.com/products/pink-moonstone-pachyphytum-oviferum-pearl-pink-egg-leaf-succulent/1-Gemini_Generated_Image_5act835act835act.png",
   }];
   const prepared = await thumbnails.buildProductThumbnails(sourceItems);
   const email = template.buildCheckoutReminderEmail({

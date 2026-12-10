@@ -185,12 +185,6 @@ export default function ProductCard({
               >
                 ›
               </button>
-              <span
-                aria-live="polite"
-                className="absolute bottom-3 right-3 z-30 rounded-full bg-black/55 px-2 py-1 text-[10px] font-semibold text-white backdrop-blur"
-              >
-                {imageIndex + 1} / {productImages.length}
-              </span>
             </>
           ) : null}
 
