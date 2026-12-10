@@ -15,12 +15,10 @@ const categories = [
     title: "Succulents at ₹39",
     href: "/collections/succulents-under-40",
     img: mediaAsset("sites/images/HomePage/category-section/39Rs Succulent Showcase.webp"),
-    // The "39Rs" price is printed on the left of the artwork. The card image
-    // box is near-square on mobile (2-col grid) while the source is 4:3, so
-    // object-fit:cover crops the sides and sliced the price in half. Anchor to
-    // the left so the price stays whole; the plants on the right are the part
-    // that survives being cropped.
+    // The artwork has its own "39Rs" text. Show the full composition on narrow
+    // cards, and keep the text toward the left if the image is cover-cropped.
     imgPosition: "0% 50%",
+    containImageOnMobile: true,
     subtitle: "Budget-friendly succulent picks under ₹40",
     badge: "Succulents at ₹39",
   },
@@ -96,18 +94,18 @@ export default function CategoryGrid({ excludeHrefs = [], className = "" }: Cate
                   {c.badge ?? "Featured"}
                 </div>
               )}
-            <div className="relative h-44 md:h-52 overflow-hidden bg-gradient-to-br from-gray-100 to-gray-50 dark:from-gray-800 dark:to-gray-700">
+            <div className={`relative h-44 md:h-52 overflow-hidden ${c.containImageOnMobile ? "bg-[#f7f2e8]" : "bg-gradient-to-br from-gray-100 to-gray-50 dark:from-gray-800 dark:to-gray-700"}`}>
               <Image
                 src={c.img}
                 alt={c.title}
                 fill
-                style={{ objectFit: "cover", objectPosition: c.imgPosition ?? "center" }}
+                style={{ objectPosition: c.imgPosition ?? "center" }}
                 sizes="(max-width: 768px) 50vw, 25vw"
                 loading="lazy"
                 placeholder="blur"
                 blurDataURL={SHIMMER_BLUR_DATA_URL}
                 unoptimized={shouldBypassImageOptimization(c.img)}
-                className="transition-transform duration-700 group-hover:scale-110"
+                className={`${c.containImageOnMobile ? "object-contain md:object-cover" : "object-cover"} transition-transform duration-700 group-hover:scale-110`}
               />
               <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(0,0,0,0),rgba(0,0,0,0.25))] opacity-60" />
             </div>
