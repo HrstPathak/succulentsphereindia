@@ -32,10 +32,7 @@ export default function HeroSection() {
       />
 
       {/* Cool winter tint with a stronger left edge keeps the sale copy legible. */}
-      <div
-        aria-hidden="true"
-        className="absolute inset-0 bg-[linear-gradient(90deg,rgba(12,28,48,0.68)_0%,rgba(16,36,59,0.48)_38%,rgba(16,36,59,0.16)_70%,rgba(16,36,59,0.06)_100%)]"
-      />
+      <div aria-hidden="true" className={styles.imageShade} />
 
       <div className="container relative z-10 mx-auto flex h-full items-center px-6 sm:px-4">
         <div className={styles.mobileCopy}>

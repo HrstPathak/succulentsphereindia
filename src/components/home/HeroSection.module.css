@@ -10,6 +10,18 @@
   display: none;
 }
 
+.imageShade {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    rgba(12, 28, 48, 0.76) 0%,
+    rgba(16, 36, 59, 0.52) 38%,
+    rgba(16, 36, 59, 0.16) 70%,
+    rgba(16, 36, 59, 0.04) 100%
+  );
+}
+
 .saleLabel {
   display: flex;
   align-items: center;
