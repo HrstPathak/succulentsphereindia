@@ -33,16 +33,6 @@ export default function HeroSection() {
 
       {/* Keep the image and snow beneath the copy. */}
       <div aria-hidden="true" className={styles.imageShade} />
-      <Image
-        src="/images/snow03.gif"
-        alt=""
-        aria-hidden="true"
-        draggable={false}
-        fill
-        unoptimized
-        className={styles.snowfall}
-        sizes="100vw"
-      />
 
       <div className="container relative z-20 mx-auto flex h-full items-center px-6 sm:px-4">
         <div className={styles.mobileCopy}>

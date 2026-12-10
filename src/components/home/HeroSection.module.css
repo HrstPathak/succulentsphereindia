@@ -23,14 +23,6 @@
   );
 }
 
-.snowfall {
-  z-index: 15;
-  object-fit: cover;
-  opacity: 0.78;
-  pointer-events: none;
-  user-select: none;
-}
-
 .saleLabel {
   display: flex;
   align-items: center;

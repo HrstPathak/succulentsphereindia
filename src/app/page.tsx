@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import dynamic from "next/dynamic";
+import Image from "next/image";
 import { unstable_cache } from "next/cache";
 import HeroSection from "../components/home/HeroSection";
 import CategoryGrid from "../components/home/CategoryGrid";
@@ -177,6 +178,21 @@ export default async function Home() {
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: toJsonLd(websiteJsonLd) }} />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-0 z-[60] select-none"
+      >
+        <Image
+          src="/images/snow03.gif"
+          alt=""
+          aria-hidden="true"
+          draggable={false}
+          fill
+          unoptimized
+          className="pointer-events-none object-cover opacity-75"
+          sizes="100vw"
+        />
+      </div>
       <header />
       <HeroSection />
 
