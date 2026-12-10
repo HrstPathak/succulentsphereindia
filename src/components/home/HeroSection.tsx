@@ -1,6 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, Snowflake } from "lucide-react";
 
 import { SHIMMER_BLUR_DATA_URL } from "@/lib/image-placeholder";
 import { localMediaAsset } from "@/lib/media";
@@ -8,7 +8,7 @@ import { shouldBypassImageOptimization } from "@/lib/imageUrl";
 
 const heroImage = {
   src: localMediaAsset("sites/images/HomePage/AfterMonsoonHero.webp"),
-  alt: "Sunlit succulent in a stone pot against misty monsoon hills",
+  alt: "Snow-covered pine trees and mountain scenery in winter",
 };
 
 export default function HeroSection() {
@@ -30,36 +30,43 @@ export default function HeroSection() {
         sizes="100vw"
       />
 
-      {/* Warm haze veil. The old flat `bg-black/20` scrim only greyed out a photo
-          that is already sunlit; this keeps the left copy legible while leaving
-          the succulent and the light crisp. Kept deliberately light so the photo
-          still reads — legibility is carried by the text shadows below. */}
+      {/* Cool winter tint with a stronger left edge keeps the sale copy legible. */}
       <div
         aria-hidden="true"
-        className="absolute inset-0 bg-[linear-gradient(90deg,rgba(255,247,236,0.76)_0%,rgba(255,246,234,0.52)_32%,rgba(255,244,230,0.16)_56%,rgba(255,244,230,0)_78%)]"
+        className="absolute inset-0 bg-[linear-gradient(90deg,rgba(12,28,48,0.68)_0%,rgba(16,36,59,0.48)_38%,rgba(16,36,59,0.16)_70%,rgba(16,36,59,0.06)_100%)]"
       />
 
       <div className="container relative z-10 mx-auto flex h-full items-center px-4">
-        <div className="max-w-xl text-[#1f2a1c]">
+        <div className="max-w-xl text-white">
+          <div className="mb-3 flex items-center gap-3 text-[10px] font-semibold uppercase tracking-[0.32em] text-white/90 sm:text-xs">
+            <span aria-hidden="true" className="h-px w-7 bg-white/65 sm:w-10" />
+            <span className="flex flex-col items-center gap-1">
+              <Snowflake size={16} strokeWidth={1.6} aria-hidden="true" />
+              <span>Winter Sale</span>
+            </span>
+            <span aria-hidden="true" className="h-px w-7 bg-white/65 sm:w-10" />
+          </div>
           <h1
-            className="mb-5 font-serif text-[38px] leading-[1.06] tracking-tight text-[#1b2418] sm:text-[46px] md:text-[58px] lg:text-[66px]"
+            className="mb-4 font-serif text-[42px] leading-[0.98] tracking-tight text-white sm:text-[50px] md:text-[60px] lg:text-[68px]"
             style={{
               textShadow:
-                "0 1px 2px rgba(255,255,255,0.55), 0 2px 16px rgba(255,255,255,0.40)",
+                "0 2px 14px rgba(4,15,27,0.42)",
             }}
           >
-            Make This Winter
+            Bring Home
             <br />
-            A Little Greener
+            The Winter
+            <br />
+            <span className="font-semibold italic text-[#d9ed9d]">Vibes</span>
           </h1>
 
           <p
-            className="mb-8 max-w-md text-base leading-relaxed text-[#33402d] sm:text-lg"
-            style={{ textShadow: "0 1px 2px rgba(255,255,255,0.65)" }}
+            className="mb-7 max-w-sm text-sm leading-relaxed text-white/90 sm:text-base"
+            style={{ textShadow: "0 1px 8px rgba(4,15,27,0.55)" }}
           >
-            Brighten a sunny windowsill or balcony with an easy-care succulent. Find
-            beginner-friendly picks and thoughtful gifts from ₹39, packed with care
-            and delivered across India.
+            Cozy up your space with beautiful succulents &amp; planters.
+            <br />
+            Up to <span className="font-semibold text-white">40% off</span> this winter.
           </p>
 
           <div className="flex flex-wrap items-center gap-3">
@@ -67,7 +74,7 @@ export default function HeroSection() {
               href="/shop"
               className="group inline-flex items-center gap-2 rounded-full bg-[#2f4a3a] px-7 py-3.5 text-sm font-semibold text-white shadow-[0_12px_28px_rgba(23,35,20,0.28)] transition duration-200 hover:-translate-y-0.5 hover:bg-[#263d30] hover:shadow-[0_16px_34px_rgba(23,35,20,0.34)] sm:text-base"
             >
-              Shop from ₹39
+              Shop the Winter Sale
               <ArrowRight
                 size={18}
                 className="transition-transform duration-200 group-hover:translate-x-1"
@@ -77,7 +84,7 @@ export default function HeroSection() {
 
             <Link
               href="/plant-care"
-              className="inline-flex items-center rounded-full border border-[#2f4a3a]/40 bg-white/55 px-7 py-3.5 text-sm font-semibold text-[#1f2a1c] backdrop-blur-sm transition duration-200 hover:border-[#2f4a3a]/70 hover:bg-white/80 sm:text-base"
+              className="inline-flex items-center rounded-full border border-white/75 bg-white/10 px-7 py-3.5 text-sm font-semibold text-white backdrop-blur-sm transition duration-200 hover:bg-white/20 sm:text-base"
             >
               Get Plant Care Tips
             </Link>
