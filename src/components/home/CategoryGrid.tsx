@@ -14,7 +14,7 @@ const categories = [
   {
     title: "Succulents at ₹39",
     href: "/collections/succulents-under-40",
-    img: mediaAsset("sites/images/Category39Collection.webp"),
+    img: mediaAsset("sites/images/HomePage/category-section/39Rs Succulent Showcase.webp"),
     // The "39Rs" price is printed on the left of the artwork. The card image
     // box is near-square on mobile (2-col grid) while the source is 4:3, so
     // object-fit:cover crops the sides and sliced the price in half. Anchor to
@@ -27,7 +27,7 @@ const categories = [
   {
     title: "Combo Offer",
     href: "/combo",
-    img: mediaAsset("sites/images/CategoryComboSection.webp"),
+    img: mediaAsset("sites/images/HomePage/category-section/Free Delivery Succulent Box.webp"),
     imgPosition: "50% 35%",
     spanMobile: true,
     // The "Free Delivery" artwork is printed into this image, and the badge
