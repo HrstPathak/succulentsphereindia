@@ -25,8 +25,6 @@ type CollectionCard = {
   href?: string;
   /** object-position anchor so cropped artwork keeps its printed details. */
   imgPosition?: string;
-  /** Keep artwork with printed typography fully in frame. */
-  containImage?: boolean;
   /**
    * Drop the coloured vibe pill. Use when the pill would overlap text that is
    * printed into the artwork itself.
@@ -56,7 +54,6 @@ const COLLECTIONS: CollectionCard[] = [
     // Mirrors the home page: the "39Rs" price is printed on the left of the
     // artwork, so anchor left to keep the whole price visible after cropping.
     imgPosition: "0% 50%",
-    containImage: true,
     hideVibe: true,
   },
   {
@@ -99,7 +96,7 @@ const COLLECTIONS: CollectionCard[] = [
     color: "#6f8b6a",
     vibe: "Forgiving and beginner-safe",
     href: "/collections/beginner-friendly",
-    containImage: true,
+    imgPosition: "0% 50%",
     hideVibe: true,
   },
   {
