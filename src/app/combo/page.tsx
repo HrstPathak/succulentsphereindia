@@ -70,7 +70,7 @@ export default async function ComboCollectionPage() {
           className="mb-10 rounded-3xl border border-black/10 bg-[#101412] px-6 py-10 text-center shadow-[0_22px_60px_rgba(18,26,22,0.18)] md:px-10 md:py-12"
           style={{
             backgroundImage:
-              `linear-gradient(rgba(0,0,0,0.5), rgba(0,0,0,0.5)), url('${mediaAsset("sites/images/77f60e9fdc-Succulent_combo_set_with_free_delivery.png")}')`,
+              `linear-gradient(rgba(0,0,0,0.5), rgba(0,0,0,0.5)), url('${mediaAsset("sites/images/HomePage/category-section/ComboBuilderImage.webp")}')`,
             backgroundSize: "cover",
             backgroundPosition: "center",
           }}
