@@ -47,7 +47,7 @@ const options = {
   verifyRemote: hasFlag("--verify-remote"),
   limit: Number(argValue("--limit", "0")) || 0,
   mediaBaseUrl: clean(
-    argValue("--media-base-url", process.env.NEXT_PUBLIC_MEDIA_BASE_URL || "https://whitesmoke-cattle-754161.hostingersite.com")
+    argValue("--media-base-url", process.env.NEXT_PUBLIC_MEDIA_BASE_URL || "https://real-darkseagreen-squirrel-92.hostingersite.com")
   ).replace(/\/+$/, ""),
 };
 

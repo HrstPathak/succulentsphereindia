@@ -104,7 +104,7 @@
       cannot decode WebP at all, and some corporate gateways strip it. <b>Re-export as JPEG at 1200&times;490</b>
       and keep the WebP for the web only. Every other client is fine.</li>
     <li><span class="k">The hero must be absolute.</span> It already is &mdash;
-      <code>https://whitesmoke-cattle-754161.hostingersite.com/sites/images/HomePage/EmailTemplateImage.webp</code>.
+      <code>https://real-darkseagreen-squirrel-92.hostingersite.com/sites/images/email/hero-email.jpg</code>.
       Upload the JPEG alongside it and read the base from a new <code>EMAIL_ASSET_BASE_URL</code> env var, the
       same way <code>ORDER_EMAIL_LOGO_URL</code> works today.</li>
     <li><span class="k">Inline SVG is not safe.</span> The status icon, truck, shield and sprout marks are inline
@@ -387,7 +387,7 @@
 
       STATUS_MAP is the contract. Port it verbatim into order-email.ts. - */
 (function () {
-  var HERO_URL = 'https://whitesmoke-cattle-754161.hostingersite.com/sites/images/HomePage/EmailTemplateImage.webp';
+  var HERO_URL = 'https://real-darkseagreen-squirrel-92.hostingersite.com/sites/images/email/hero-email.jpg';
   var TRACK_URL = 'https://www.delhivery.com/track/package/XXXXXXXXXXXXXX';
   var SHOP_URL  = 'https://succulentsphere.com/collections/all-succulents';
 

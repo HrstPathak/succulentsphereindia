@@ -26,6 +26,13 @@ export function normalizeImageUrl(input: unknown, fallback = "/assets/product-1.
   }
 }
 
+/** Rewrites legacy Hostinger URLs inside stored article HTML/CSS snippets. */
+export function normalizeMediaReferences(input: unknown): string {
+  const value = String(input || "");
+  const legacyOrigin = new RegExp(`https?://${LEGACY_MEDIA_HOST.replaceAll(".", "\\.")}`, "gi");
+  return value.replace(legacyOrigin, MEDIA_BASE_URL.replace(/\/+$/, ""));
+}
+
 /**
  * Hosts we serve product media from. The optimizer can fetch and re-encode
  * everything here, so these must stay in sync with the `images.remotePatterns`

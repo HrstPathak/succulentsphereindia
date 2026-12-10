@@ -30,6 +30,7 @@ import {
 import MediaLibrary from "./MediaLibrary"
 import AutoFillBlogModal from "./AutoFillBlogModal"
 import type { ParsedBlogContent } from "@/lib/blog-content-parser"
+import { normalizeImageUrl, normalizeMediaReferences } from "@/lib/imageUrl"
 
 type ArticleForm = {
   title: string
@@ -110,7 +111,7 @@ export default function AdminArticleEditor({
         const pasted = event.clipboardData?.getData("text/html") || ""
         if (isFullHtmlDoc(pasted)) {
           event.preventDefault()
-          setForm((prev) => ({ ...prev, contentHtml: pasted }))
+          setForm((prev) => ({ ...prev, contentHtml: normalizeMediaReferences(pasted) }))
           setHtmlMode(true)
           setPreviewMode(false)
           toast.info("Full HTML document pasted — switched to HTML mode")
@@ -142,7 +143,7 @@ async function loadArticle() {
         return
       }
       const a = json.article
-      const rawHtml = a.contentHtml || "<p></p>"
+      const rawHtml = normalizeMediaReferences(a.contentHtml || "<p></p>")
       setForm({
         title: a.title || "",
         handle: a.handle || "",
@@ -153,7 +154,7 @@ async function loadArticle() {
         contentHtml: rawHtml,
         status: a.status === "published" ? "published" : "draft",
         tags: Array.isArray(a.tags) ? a.tags.map(String) : [],
-        image: a.image && a.image.url ? { url: String(a.image.url), altText: String(a.image.altText || a.title || "") } : null,
+        image: a.image && a.image.url ? { url: normalizeImageUrl(String(a.image.url)), altText: String(a.image.altText || a.title || "") } : null,
       })
       setHtmlMode(isFullHtmlDoc(a.contentHtml))
       if (!isFullHtmlDoc(a.contentHtml)) editor?.commands.setContent(rawHtml)
@@ -172,7 +173,12 @@ async function loadArticle() {
   async function handleSave(publish: boolean) {
     setSaving(true)
     try {
-      const payload = { ...form, status: publish ? "published" : "draft" }
+      const payload = {
+        ...form,
+        contentHtml: normalizeMediaReferences(form.contentHtml),
+        image: form.image ? { ...form.image, url: normalizeImageUrl(form.image.url) } : null,
+        status: publish ? "published" : "draft",
+      }
       const url = isNew ? "/api/admin/articles" : `/api/admin/articles/${id}`
       const res = await fetch(url, {
         method: isNew ? "POST" : "PATCH",
@@ -197,7 +203,7 @@ async function loadArticle() {
   // Auto-fill from pasted HTML metadata
   const [autoFillOpen, setAutoFillOpen] = useState(false)
   function handleAutoFill(parsed: ParsedBlogContent, applyHero: boolean) {
-    const contentHtml = parsed.contentHtml || "<p></p>"
+    const contentHtml = normalizeMediaReferences(parsed.contentHtml || "<p></p>")
 
     // Pasted author HTML (divs, tables, custom classes…) does not survive a
     // rich-text round-trip, so the body always loads in the raw HTML editor.
@@ -211,7 +217,7 @@ async function loadArticle() {
       editor?.commands.setContent(contentHtml, { emitUpdate: false })
     }
 
-    const heroUrl = (parsed.heroImage || "").trim()
+    const heroUrl = normalizeImageUrl((parsed.heroImage || "").trim(), "")
     const heroUsable = /^https?:\/\//i.test(heroUrl)
 
     setForm((prev) => {
@@ -397,7 +403,7 @@ return (
               <div className="flex items-center gap-4">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
-                  src={form.image.url}
+                  src={normalizeImageUrl(form.image.url)}
                   alt={form.image.altText || form.title}
                   className="h-20 w-24 rounded-xl object-cover ring-1 ring-[#d7e0d9]"
                 />

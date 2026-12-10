@@ -44,7 +44,7 @@ const categories = [
   {
     title: "Beginner Friendly",
     href: "/collections/beginner-friendly",
-    img: mediaAsset("sites/images/1a688c970b-Category_BeginnerFriendly.png"),
+    img: mediaAsset("sites/images/HomePage/category-section/BeginnerFriendly.webp"),
     subtitle: "Explore collection",
     badge: "Featured",
   },

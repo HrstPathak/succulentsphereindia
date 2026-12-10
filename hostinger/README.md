@@ -16,14 +16,14 @@ deployed). This folder provides it.
 
    This writes `hostinger/upload.local.php`.
 
-2. Open **hPanel → File Manager** for `whitesmoke-cattle-754161.hostingersite.com`,
+2. Open **hPanel → File Manager** for `real-darkseagreen-squirrel-92.hostingersite.com`,
    go to `public_html`, and upload `hostinger/upload.local.php` **renamed to
    `upload.php`**.
 
 3. Make sure the environment points at it:
 
    - Local `.env.local`:
-     `HOSTINGER_UPLOAD_URL=https://whitesmoke-cattle-754161.hostingersite.com/upload.php`
+     `HOSTINGER_UPLOAD_URL=https://real-darkseagreen-squirrel-92.hostingersite.com/upload.php`
    - Vercel (Production + Preview) project environment variables — same values
      for `HOSTINGER_UPLOAD_URL`, `HOSTINGER_UPLOAD_TOKEN`, `NEXT_PUBLIC_MEDIA_BASE_URL`.
 
@@ -42,7 +42,7 @@ deployed). This folder provides it.
 
 After this, every Media Library upload (blog covers, inline article images,
 product images) is stored on Hostinger under `public_html/sites/images/blog/…`
-and served from `https://whitesmoke-cattle-754161.hostingersite.com/sites/images/blog/...`. The
+and served from `https://real-darkseagreen-squirrel-92.hostingersite.com/sites/images/blog/...`. The
 Firestore/Firebase-Storage fallbacks only kick in if the endpoint is
 unreachable again.
 

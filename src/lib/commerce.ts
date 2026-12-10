@@ -8,6 +8,7 @@ import { cacheDelete, cacheDeleteAwaited, cacheGet, cacheSet } from "@/lib/redis
 import { getReviewStats, type ProductReview } from "@/lib/reviews";
 import { getWalletSummary, type WalletSummary } from "@/lib/wallet";
 import { getOrderGrandTotal, getOrderPaymentSummary } from "@/lib/orderAmounts";
+import { normalizeImageUrl, normalizeMediaReferences } from "@/lib/imageUrl";
 
 export interface ProductQueryOptions {
   first?: number;
@@ -79,9 +80,14 @@ function money(value: unknown, fallback = "0.00"): Money {
 
 function mapProduct(id: string, raw: Record<string, unknown>, reviews: ProductReview[] = []) {
   const images = Array.isArray(raw.images) ? raw.images : [];
-  const orderedImages = images.length ? images.map((item) => typeof item === "object" && item ? string((item as Record<string, unknown>).url) : string(item)).filter(Boolean) : [string(raw.image)];
+  const orderedImages = images.length
+    ? images
+        .map((item) => typeof item === "object" && item ? string((item as Record<string, unknown>).url) : string(item))
+        .filter(Boolean)
+        .map((url) => normalizeImageUrl(url))
+    : [normalizeImageUrl(string(raw.image), "")].filter(Boolean);
   const firstImage = orderedImages[0] || string(raw.image) || "/assets/product-1.jpg";
-  const firstImageUrl = string(firstImage);
+  const firstImageUrl = normalizeImageUrl(firstImage);
   const firstImageAlt = typeof images[0] === "object" && images[0] ? string((images[0] as Record<string, unknown>).altText) : string(raw.imageAlt);
   const stats = getReviewStats(reviews);
   const price = numeric(raw.price);
@@ -424,7 +430,8 @@ export async function fetchRecommendationCandidates(handleInput: unknown, maxCan
 
 function mapArticle(id: string, data: Record<string, unknown>): FirebaseArticle {
   const image = data.image && typeof data.image === "object" ? data.image as Record<string, unknown> : null;
-  return { id, handle: string(data.handle), title: string(data.title), excerpt: string(data.excerpt) || cleanHtml(data.contentHtml).slice(0, 160), seoDescription: string(data.seoDescription) || cleanHtml(data.contentHtml).slice(0, 220), authorName: string(data.authorName, "Succulent Sphere Editorial Team"), contentHtml: string(data.contentHtml), publishedAt: string(data.publishedAt), status: string(data.status, "published"), pinned: data.pinned === true, pinnedAt: string(data.pinnedAt), pinnedOrder: data.pinnedOrder === null || data.pinnedOrder === undefined || !Number.isFinite(Number(data.pinnedOrder)) ? undefined : Number(data.pinnedOrder), image: image ? { url: string(image.url), altText: string(image.altText, string(data.title)), width: numeric(image.width, 1600), height: numeric(image.height, 900) } : null, blogHandle: string(data.blogHandle, "plant-care"), blogTitle: string(data.blogTitle, "Plant Care") };
+  const imageUrl = image ? string(image.url) : "";
+  return { id, handle: string(data.handle), title: string(data.title), excerpt: string(data.excerpt) || cleanHtml(data.contentHtml).slice(0, 160), seoDescription: string(data.seoDescription) || cleanHtml(data.contentHtml).slice(0, 220), authorName: string(data.authorName, "Succulent Sphere Editorial Team"), contentHtml: normalizeMediaReferences(data.contentHtml), publishedAt: string(data.publishedAt), status: string(data.status, "published"), pinned: data.pinned === true, pinnedAt: string(data.pinnedAt), pinnedOrder: data.pinnedOrder === null || data.pinnedOrder === undefined || !Number.isFinite(Number(data.pinnedOrder)) ? undefined : Number(data.pinnedOrder), image: image ? { url: imageUrl ? normalizeImageUrl(imageUrl) : "", altText: string(image.altText, string(data.title)), width: numeric(image.width, 1600), height: numeric(image.height, 900) } : null, blogHandle: string(data.blogHandle, "plant-care"), blogTitle: string(data.blogTitle, "Plant Care") };
 }
 export async function fetchPlantCareArticles(limit = 24): Promise<FirebaseArticle[]> {
   // Note: deliberately NOT using .where("status","==","published") here —

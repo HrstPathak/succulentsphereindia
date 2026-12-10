@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { showSuccessToast } from "../../lib/toast";
-import { shouldBypassImageOptimization } from "../../lib/imageUrl";
+import { normalizeImageUrl, shouldBypassImageOptimization } from "../../lib/imageUrl";
 
 type CollectionItem = {
   id: string;
@@ -43,17 +43,18 @@ export default function CollectionCards({ collections }: { collections: Collecti
       {collections.map((collection, idx) => {
         const isLive = LIVE_COLLECTION_IDS.has(collection.id);
         const collectionHref = collection.href || `/collections/${collection.id}`;
+        const imageUrl = normalizeImageUrl(collection.image);
         const cardClassName =
           "group relative overflow-hidden rounded-2xl border border-black/5 bg-white shadow-[0_14px_28px_rgba(9,20,14,0.12)] transition duration-500 hover:-translate-y-1 hover:shadow-[0_24px_44px_rgba(9,20,14,0.18)] dark:border-white/10 dark:bg-[#0b1722] dark:shadow-[0_14px_28px_rgba(0,0,0,0.5)]";
 
         const cardBody = (
           <div className="relative h-72 overflow-hidden bg-gray-200">
             <Image
-              src={collection.image}
+              src={imageUrl}
               alt={collection.name}
               fill
               sizes="(max-width: 768px) 100vw, (max-width: 1280px) 50vw, 20vw"
-              unoptimized={shouldBypassImageOptimization(collection.image)}
+              unoptimized={shouldBypassImageOptimization(imageUrl)}
               style={{ objectFit: "cover", objectPosition: collection.imgPosition ?? "center" }}
               className="transition-transform duration-700 group-hover:scale-110"
             />

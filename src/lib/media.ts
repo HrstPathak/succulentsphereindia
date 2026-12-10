@@ -1,6 +1,6 @@
 // Static marketing assets are served independently of the Next.js deployment.
-// Set NEXT_PUBLIC_MEDIA_BASE_URL in each deployment environment when the
-// temporary Hostinger hostname is replaced by the permanent media subdomain.
+// Set NEXT_PUBLIC_MEDIA_BASE_URL in each deployment environment if the media
+// host changes; a stale value for the retired host is redirected below.
 const LEGACY_MEDIA_HOST = "whitesmoke-cattle-754161.hostingersite.com";
 const DEFAULT_MEDIA_BASE_URL = "https://real-darkseagreen-squirrel-92.hostingersite.com";
 const configuredMediaBaseUrl = String(process.env.NEXT_PUBLIC_MEDIA_BASE_URL || "").trim();

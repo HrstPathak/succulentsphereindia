@@ -21,6 +21,7 @@ import {
 import { MAX_PINNED_ARTICLES, comparePinnedOrder } from "@/lib/article-pinning"
 import AdminArticleEditor from "./AdminArticleEditor"
 import BlogPromptModal from "./BlogPromptModal"
+import { normalizeImageUrl } from "@/lib/imageUrl"
 
 type Article = {
   id: string
@@ -386,7 +387,7 @@ return (
                         {item.image?.url ? (
                           /* eslint-disable-next-line @next/next/no-img-element */
                           <img
-                            src={item.image.url}
+                            src={normalizeImageUrl(item.image.url)}
                             alt={item.image.altText || item.title}
                             loading="lazy"
                             className="h-12 w-14 rounded-xl object-cover ring-1 ring-[#d7e0d9]"

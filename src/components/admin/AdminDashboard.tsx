@@ -31,6 +31,7 @@ import AdminBlogSection from "./AdminBlogSection";
 import AdminAutomationSection from "./AdminAutomationSection";
 import AdminCheckoutRecords from "./AdminCheckoutRecords";
 import ErrorBoundary from "./ErrorBoundary";
+import { normalizeImageUrl } from "@/lib/imageUrl";
 import dynamic from "next/dynamic";
 const AdminOrderDetailModal = dynamic(() => import("./AdminOrderDetailModal"), { ssr: false });
 
@@ -146,7 +147,7 @@ const normalizeImageList = (value: unknown) =>
   Array.from(
     new Set(
       (Array.isArray(value) ? value : typeof value === "string" ? value.split(",") : [])
-        .map((entry) => String(entry).trim())
+        .map((entry) => normalizeImageUrl(String(entry).trim(), ""))
         .filter(Boolean),
     ),
   );
@@ -828,7 +829,7 @@ function CreateProductModal({
       const images = normalizeImageList(form.images);
       if (images.length) data.append("images", images.join(","));
       imageFiles.forEach((file) => data.append("imageFiles", file));
-      if (form.image) data.append("image", form.image);
+      if (form.image) data.append("image", normalizeImageUrl(form.image));
 
       const response = await fetch("/api/admin/products", {
         method: "POST",
@@ -1217,7 +1218,7 @@ function Products({
                     className="flex items-center gap-3 text-left"
                   >
                     <img
-                      src={item.image || "/assets/product-1.jpg"}
+                      src={normalizeImageUrl(item.image || "/assets/product-1.jpg")}
                       alt=""
                       className="h-11 w-11 rounded-xl object-cover shadow"
                     />
@@ -1747,7 +1748,7 @@ function ProductEditor({
       } else {
         requestBody = JSON.stringify({
           ...form,
-          image: form.image || normalizeImageList(form.images)[0] || "",
+          image: normalizeImageUrl(form.image || normalizeImageList(form.images)[0] || "", ""),
           images: normalizeImageList(form.images),
           tags: toList(form.tags),
           collections: (form.collections || []).map((entry: string) => String(entry).trim()).filter(Boolean),
@@ -2015,7 +2016,7 @@ function ProductEditor({
             <h3 className="font-semibold">Media</h3>
             {primaryImage ? (
               <img
-                src={primaryImage}
+                src={normalizeImageUrl(primaryImage)}
                 alt=""
                 className="mt-3 aspect-square w-full rounded-xl object-cover"
               />

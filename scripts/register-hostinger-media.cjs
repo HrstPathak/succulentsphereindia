@@ -9,7 +9,7 @@
  * Paths are relative to the web root, e.g.:
  *   sites/images/blog/propagating-from-leave.webp
  * or a full URL:
- *   https://whitesmoke-cattle-754161.hostingersite.com/sites/images/blog/x.webp
+ *   https://real-darkseagreen-squirrel-92.hostingersite.com/sites/images/blog/x.webp
  */
 const fs = require("fs");
 const crypto = require("crypto");

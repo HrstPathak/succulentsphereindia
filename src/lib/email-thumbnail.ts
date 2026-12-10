@@ -1,4 +1,5 @@
 import "server-only";
+import { normalizeImageUrl } from "@/lib/imageUrl";
 
 /**
  * Product thumbnails for the order confirmation email, as MIME inline parts.
@@ -69,7 +70,7 @@ export type ThumbnailedItems<T extends { image?: string }> = {
 };
 
 function usableRemoteUrl(value: unknown): string {
-  const url = String(value ?? "").trim();
+  const url = normalizeImageUrl(value, "").trim();
   if (!/^https?:\/\//i.test(url)) return "";
   try {
     // A URL that parses is one worth fetching; this also rejects the malformed

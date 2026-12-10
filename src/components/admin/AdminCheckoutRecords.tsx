@@ -1,6 +1,7 @@
 "use client";
 
 import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
+import { normalizeImageUrl } from "@/lib/imageUrl";
 
 type CheckoutRecord = {
   id: string;
@@ -54,8 +55,9 @@ function Status({ value }: { value: string }) {
 function ProductThumbnail({ src, alt }: { src: unknown; alt: string }) {
   const [failed, setFailed] = useState(false);
   const value = typeof src === "string" ? src.trim() : "";
-  const safeSrc = value.startsWith("https://") || value.startsWith("http://") || (value.startsWith("/") && !value.startsWith("//"))
-    ? value
+  const normalized = normalizeImageUrl(value, "");
+  const safeSrc = normalized.startsWith("https://") || normalized.startsWith("http://") || (normalized.startsWith("/") && !normalized.startsWith("//"))
+    ? normalized
     : "";
 
   if (!safeSrc || failed) {

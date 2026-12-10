@@ -8,6 +8,7 @@ import AdminOrderStatusControl from "@/components/admin/AdminOrderStatusControl"
 import AdminResendEmailButton from "@/components/admin/AdminResendEmailButton";
 import AdminWhatsAppMessage from "@/components/admin/AdminWhatsAppMessage";
 import { getOrderGrandTotal, getOrderPaymentSummary } from "@/lib/orderAmounts";
+import { normalizeImageUrl } from "@/lib/imageUrl";
 
 type Props = { params: { id?: string; order?: string } };
 
@@ -68,7 +69,7 @@ export default async function Page({ params }: Props) {
               <ul className="space-y-3">
                 {(order.lineItems || []).map((li: any) => (
                   <li key={li.id} className="flex items-start gap-4">
-                    <img src={li.image || "/assets/product-1.jpg"} alt={li.title} className="h-20 w-20 rounded-xl object-cover" />
+                    <img src={normalizeImageUrl(li.image || "/assets/product-1.jpg")} alt={li.title} className="h-20 w-20 rounded-xl object-cover" />
                     <div className="flex-1">
                       <div className="flex items-center justify-between">
                         <h3 className="font-medium">{li.title}</h3>

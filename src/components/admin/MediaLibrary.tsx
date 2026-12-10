@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react"
 import { Check, Link2, Loader2, Upload, X } from "lucide-react"
+import { normalizeImageUrl } from "@/lib/imageUrl"
 
 type MediaItem = {
   id: string
@@ -206,13 +207,13 @@ export default function MediaLibrary({
                 <button
                   key={item.id}
                   onClick={() => {
-                    onSelect(item.url, item.altText || item.filename)
+                    onSelect(normalizeImageUrl(item.url), item.altText || item.filename)
                     onClose()
                   }}
                   className="group relative aspect-square overflow-hidden rounded-xl border border-black/10 hover:border-[#AC4B2C]"
                 >
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={item.url} alt={item.altText || item.filename} className="h-full w-full object-cover" />
+                  <img src={normalizeImageUrl(item.url)} alt={item.altText || item.filename} className="h-full w-full object-cover" />
                   <div className="absolute inset-0 flex items-center justify-center bg-black/0 opacity-0 transition group-hover:bg-black/40 group-hover:opacity-100">
                     <Check size={24} className="text-white" />
                   </div>

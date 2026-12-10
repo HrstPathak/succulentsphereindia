@@ -2,6 +2,7 @@
 
 import { GripVertical, Star, Trash2 } from "lucide-react";
 import { useCallback, useRef, useState } from "react";
+import { normalizeImageUrl } from "@/lib/imageUrl";
 
 export type ImageOrderEditorProps = {
   images: string[];
@@ -97,7 +98,7 @@ export default function ImageOrderEditor({
             } ${isDragging ? "opacity-40" : ""} ${isOver ? "ring-2 ring-emerald-500" : ""}`}
           >
             <img
-              src={url}
+              src={normalizeImageUrl(url)}
               alt={isMain ? "Main product image" : `Product image ${index + 1}`}
               loading="lazy"
               className={`w-full ${tileHeightClass} object-cover`}
