@@ -36,7 +36,7 @@ export default function HeroSection() {
         className="absolute inset-0 bg-[linear-gradient(90deg,rgba(12,28,48,0.68)_0%,rgba(16,36,59,0.48)_38%,rgba(16,36,59,0.16)_70%,rgba(16,36,59,0.06)_100%)]"
       />
 
-      <div className="container relative z-10 mx-auto flex h-full items-center px-4">
+      <div className="container relative z-10 mx-auto flex h-full items-center px-6 sm:px-4">
         <div className="max-w-xl text-white">
           <div className="mb-3 flex items-center gap-3 text-[10px] font-semibold uppercase tracking-[0.32em] text-white/90 sm:text-xs">
             <span aria-hidden="true" className="h-px w-7 bg-white/65 sm:w-10" />
@@ -47,7 +47,7 @@ export default function HeroSection() {
             <span aria-hidden="true" className="h-px w-7 bg-white/65 sm:w-10" />
           </div>
           <h1
-            className="mb-4 font-serif text-[42px] leading-[0.98] tracking-tight text-white sm:text-[50px] md:text-[60px] lg:text-[68px]"
+            className="mb-4 font-serif text-[48px] leading-[0.98] tracking-tight text-white sm:text-[50px] md:text-[60px] lg:text-[68px]"
             style={{
               textShadow:
                 "0 2px 14px rgba(4,15,27,0.42)",
