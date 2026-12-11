@@ -169,7 +169,7 @@ export default function ProductCard({
                   event.stopPropagation();
                   setImageIndex((current) => (current - 1 + productImages.length) % productImages.length);
                 }}
-                className="absolute left-2 top-1/2 z-30 grid size-8 -translate-y-1/2 place-items-center rounded-full border border-white/70 bg-white/85 text-lg font-bold text-[#284332] shadow-md backdrop-blur transition hover:bg-white"
+                className="absolute left-2 top-1/2 z-30 grid size-8 -translate-y-1/2 place-items-center rounded-full bg-transparent text-lg font-bold text-[#284332] drop-shadow-[0_1px_2px_rgba(255,255,255,0.9)] transition hover:scale-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-brand)]"
               >
                 ‹
               </button>
@@ -181,7 +181,7 @@ export default function ProductCard({
                   event.stopPropagation();
                   setImageIndex((current) => (current + 1) % productImages.length);
                 }}
-                className="absolute right-2 top-1/2 z-30 grid size-8 -translate-y-1/2 place-items-center rounded-full border border-white/70 bg-white/85 text-lg font-bold text-[#284332] shadow-md backdrop-blur transition hover:bg-white"
+                className="absolute right-2 top-1/2 z-30 grid size-8 -translate-y-1/2 place-items-center rounded-full bg-transparent text-lg font-bold text-[#284332] drop-shadow-[0_1px_2px_rgba(255,255,255,0.9)] transition hover:scale-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-brand)]"
               >
                 ›
               </button>
