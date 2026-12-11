@@ -46,7 +46,7 @@ async function main() {
 
   if (process.env.KV_REST_API_URL && process.env.KV_REST_API_TOKEN) {
     const redis = new Redis({ url: process.env.KV_REST_API_URL, token: process.env.KV_REST_API_TOKEN });
-    await redis.del("catalog:products:v1");
+    await redis.del("catalog:products:v2");
   }
 
   const updated = await ref.get();
