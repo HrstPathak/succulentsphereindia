@@ -91,7 +91,7 @@ export default function ProductCard({
     return [...new Set(normalized)];
   }, [product.image, product.images]);
   const [imageIndex, setImageIndex] = useState(0);
-  useEffect(() => setImageIndex(0), [stableProductId, productImages.length]);
+  useEffect(() => setImageIndex(0), [stableProductId, productImages]);
   const visibleProductImage = productImages[imageIndex] || productImage;
   const productImageAlts = (product as { imageAlts?: unknown }).imageAlts;
   const visibleProductAlt = Array.isArray(productImageAlts)
