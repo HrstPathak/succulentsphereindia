@@ -5,10 +5,16 @@ import { invalidateCatalogCache } from "@/lib/commerce";
 import { invalidateComboPages } from "@/lib/comboCache";
 
 export async function POST(request: Request) {
-  try {
-    await requireAdmin();
-  } catch {
-    return NextResponse.json({ error: "Not found." }, { status: 404 });
+  const cronSecret = String(process.env.CRON_SECRET || "").trim();
+  const calledByCron = Boolean(
+    cronSecret && request.headers.get("authorization") === `Bearer ${cronSecret}`,
+  );
+  if (!calledByCron) {
+    try {
+      await requireAdmin();
+    } catch {
+      return NextResponse.json({ error: "Not found." }, { status: 404 });
+    }
   }
 
   try {
@@ -23,9 +29,10 @@ export async function POST(request: Request) {
       revalidatePath("/collections/succulents");
       revalidatePath("/collections/succulents/[handle]", "page");
       revalidatePath("/products/[handle]", "page");
+      revalidatePath("/api/products");
       revalidatePath("/shop");
       revalidatePath("/");
-      return NextResponse.json({ ok: true, revalidated: ["/collections/succulents", "/collections/succulents/[handle]", "/products/[handle]", "/shop", "/"] });
+      return NextResponse.json({ ok: true, revalidated: ["/collections/succulents", "/collections/succulents/[handle]", "/products/[handle]", "/api/products", "/shop", "/"] });
     }
 
     const paths: string[] = [];
@@ -37,6 +44,8 @@ export async function POST(request: Request) {
       paths.push(productPath, collectionPath);
     }
     if (handles.length) {
+      revalidatePath("/api/products");
+      paths.push("/api/products");
       invalidateCatalogCache();
       invalidateComboPages();
       revalidateTag("home-catalog", { expire: 0 });

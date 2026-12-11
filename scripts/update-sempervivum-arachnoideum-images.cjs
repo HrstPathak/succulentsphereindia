@@ -52,6 +52,22 @@ async function main() {
     await redis.del("catalog:products:v1");
   }
 
+  const cronSecret = String(process.env.CRON_SECRET || "").trim();
+  if (cronSecret) {
+    const response = await fetch("https://succulentsphere.vercel.app/api/admin/revalidate-products", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${cronSecret}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ handles: [productHandle] }),
+      signal: AbortSignal.timeout(15000),
+    });
+    if (!response.ok) {
+      throw new Error(`Catalog revalidation failed (${response.status}): ${await response.text()}`);
+    }
+  }
+
   const updated = await ref.get();
   console.log(JSON.stringify({
     id: updated.id,
