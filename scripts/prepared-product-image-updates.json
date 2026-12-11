@@ -2,62 +2,81 @@
   "status": "executed",
   "products": [
     {
-      "handle": "schlumberger-tueacata",
-      "documentId": "schlumberger-tueacata",
-      "cover": "https://real-darkseagreen-squirrel-92.hostingersite.com/products/schlumberger-tueacata/1-Schlumbergera_truncata.png",
+      "handle": "bergeranthus-concavus",
+      "documentId": "bergeranthus-concavus",
+      "cover": "https://real-darkseagreen-squirrel-92.hostingersite.com/products/bergeranthus-concavus/1-Bergeranthus_Concavus.jpg",
       "images": [
         {
-          "url": "https://real-darkseagreen-squirrel-92.hostingersite.com/products/schlumberger-tueacata/1-Schlumbergera_truncata.png",
-          "altText": "Schlumbergera truncata Christmas cactus"
+          "url": "https://real-darkseagreen-squirrel-92.hostingersite.com/products/bergeranthus-concavus/1-Bergeranthus_Concavus.jpg",
+          "altText": "Bergeranthus Concavus succulent"
         },
         {
-          "url": "https://real-darkseagreen-squirrel-92.hostingersite.com/products/schlumberger-tueacata/2-Schlumbergera_truncata.png",
-          "altText": "Schlumbergera truncata Christmas cactus, alternate view"
+          "url": "https://real-darkseagreen-squirrel-92.hostingersite.com/products/bergeranthus-concavus/2-Bergeranthus_Concavus_close_up.jpg",
+          "altText": "Close-up of Bergeranthus Concavus succulent"
         },
         {
-          "url": "https://real-darkseagreen-squirrel-92.hostingersite.com/products/schlumberger-tueacata/3-Schlumbergera_truncata.png",
-          "altText": "Schlumbergera truncata Christmas cactus, close view"
+          "url": "https://real-darkseagreen-squirrel-92.hostingersite.com/products/bergeranthus-concavus/3-IMG_20260325_115856.jpg",
+          "altText": "Bergeranthus Concavus succulent, alternate view"
+        },
+        {
+          "url": "https://real-darkseagreen-squirrel-92.hostingersite.com/products/bergeranthus-concavus/4-IMG_20260325_115906_-_Copy.jpg",
+          "altText": "Bergeranthus Concavus succulent, fourth view"
         }
       ]
     },
     {
-      "handle": "crasulla-ovata",
-      "documentId": "crasulla-ovata",
-      "cover": "https://real-darkseagreen-squirrel-92.hostingersite.com/products/crasulla-ovata/1-Crasulla-ovata.jpg",
+      "handle": "red-pagoda",
+      "documentId": "red-pagoda",
+      "cover": "https://real-darkseagreen-squirrel-92.hostingersite.com/products/red-pagoda/1-Red_Pagoda.jpg",
       "images": [
         {
-          "url": "https://real-darkseagreen-squirrel-92.hostingersite.com/products/crasulla-ovata/1-Crasulla-ovata.jpg",
-          "altText": "Crassula ovata jade plant"
+          "url": "https://real-darkseagreen-squirrel-92.hostingersite.com/products/red-pagoda/1-Red_Pagoda.jpg",
+          "altText": "Red Pagoda succulent"
         },
         {
-          "url": "https://real-darkseagreen-squirrel-92.hostingersite.com/products/crasulla-ovata/2-Crasulla-ovata.jpg",
-          "altText": "Crassula ovata jade plant, alternate view"
+          "url": "https://real-darkseagreen-squirrel-92.hostingersite.com/products/red-pagoda/2-Red_Pagoda_Close_Up.jpg",
+          "altText": "Close-up of Red Pagoda succulent"
+        },
+        {
+          "url": "https://real-darkseagreen-squirrel-92.hostingersite.com/products/red-pagoda/3-Red_Pagoda_top_view.png",
+          "altText": "Top view of Red Pagoda succulent"
+        },
+        {
+          "url": "https://real-darkseagreen-squirrel-92.hostingersite.com/products/red-pagoda/4-Red_Pagoda_top_view.jpg",
+          "altText": "Red Pagoda succulent, alternate top view"
         }
       ]
     },
     {
-      "handle": "tomentosa-bears-paw",
-      "documentId": "tomentosa-bears-paw",
-      "cover": "https://real-darkseagreen-squirrel-92.hostingersite.com/products/tomentosa-bears-paw/1-Cotyledon_Tomentosa_Bear_s_Paw.jpg",
+      "handle": "variegated-elephant-bush",
+      "documentId": "variegated-elephant-bush",
+      "cover": "https://real-darkseagreen-squirrel-92.hostingersite.com/products/variegated-elephant-bush/1-Variegated_Elephant_Bush.jpg",
       "images": [
         {
-          "url": "https://real-darkseagreen-squirrel-92.hostingersite.com/products/tomentosa-bears-paw/1-Cotyledon_Tomentosa_Bear_s_Paw.jpg",
-          "altText": "Cotyledon tomentosa Bear's Paw succulent"
+          "url": "https://real-darkseagreen-squirrel-92.hostingersite.com/products/variegated-elephant-bush/1-Variegated_Elephant_Bush.jpg",
+          "altText": "Variegated Elephant Bush succulent"
         },
         {
-          "url": "https://real-darkseagreen-squirrel-92.hostingersite.com/products/tomentosa-bears-paw/2-Cotyledon_Tomentosa_Bear_s_Paw_Close_up.jpg",
-          "altText": "Close-up of Cotyledon tomentosa Bear's Paw succulent"
+          "url": "https://real-darkseagreen-squirrel-92.hostingersite.com/products/variegated-elephant-bush/2-Variegated_Elephant_Bush_Close_up.jpg",
+          "altText": "Close-up of Variegated Elephant Bush succulent"
+        }
+      ]
+    },
+    {
+      "handle": "moon-cactus",
+      "documentId": "moon-cactus",
+      "cover": "https://real-darkseagreen-squirrel-92.hostingersite.com/products/moon-cactus/1-Echinopsis_subdenudata.jpg",
+      "images": [
+        {
+          "url": "https://real-darkseagreen-squirrel-92.hostingersite.com/products/moon-cactus/1-Echinopsis_subdenudata.jpg",
+          "altText": "Echinopsis subdenudata moon cactus"
         },
         {
-          "url": "https://real-darkseagreen-squirrel-92.hostingersite.com/products/tomentosa-bears-paw/3-Tomentosa_bears_paw.png",
-          "altText": "Cotyledon tomentosa Bear's Paw succulent, alternate view"
-        },
-        {
-          "url": "https://real-darkseagreen-squirrel-92.hostingersite.com/products/tomentosa-bears-paw/4-Tomentosa_bears_paw.jpg",
-          "altText": "Cotyledon tomentosa Bear's Paw succulent, fourth view"
+          "url": "https://real-darkseagreen-squirrel-92.hostingersite.com/products/moon-cactus/2-Echinopsis_subdenudata_close_up.jpg",
+          "altText": "Close-up of Echinopsis subdenudata moon cactus"
         }
       ]
     }
   ],
-  "executedAt": "2026-12-11T18:52:30.601Z"
+  "executedAt": "2026-12-11T19:08:26.259Z"
 }
