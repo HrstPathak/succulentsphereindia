@@ -11,7 +11,6 @@ const productId = "sempervivum-arachnoideum-cobweb";
 const productHandle = productId;
 const mediaBase = `https://real-darkseagreen-squirrel-92.hostingersite.com/products/${productHandle}/`;
 const imageDetails = [
-  ["1-Sempervivum_arachnoideum.png", "Sempervivum arachnoideum plant"],
   ["1-cobweb.png", "Cobweb Houseleek succulent"],
   ["2-Sempervivum_arachnoideum.jpg", "Sempervivum arachnoideum close-up"],
   ["3-Sempervivum_arachnoideum.jpg", "Sempervivum arachnoideum detail view"],
