@@ -514,7 +514,7 @@ export default function CollectionGridClient({
   return (
     <>
       <div
-        className="sticky bg-white/95 dark:bg-gray-900/95 border-b border-gray-200 dark:border-gray-800 py-4 z-30 shadow-sm backdrop-blur rounded-xl"
+        className="sticky bg-white/95 dark:bg-gray-900/95 border-b border-gray-200 dark:border-gray-800 py-4 z-50 shadow-sm backdrop-blur rounded-xl"
         style={{ top: "var(--ss-header-offset, 64px)" }}
       >
         <div className="flex items-center justify-between gap-4 px-4">

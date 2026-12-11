@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import type { Product } from "../../data/mockProducts";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import QuickAddButton from "./QuickAddButton";
 import { useCart } from "../../context/CartContext";
@@ -91,6 +91,8 @@ export default function ProductCard({
     return [...new Set(normalized)];
   }, [product.image, product.images]);
   const [imageIndex, setImageIndex] = useState(0);
+  const swipeStartRef = useRef<{ x: number; y: number } | null>(null);
+  const suppressLinkClickRef = useRef(false);
   useEffect(() => setImageIndex(0), [stableProductId, productImages]);
   const visibleProductImage = productImages[imageIndex] || productImage;
   const productImageAlts = (product as { imageAlts?: unknown }).imageAlts;
@@ -148,8 +150,39 @@ export default function ProductCard({
         aria-labelledby={`product-${product.id}`}
       >
         <div
-          className="relative w-full overflow-hidden bg-[radial-gradient(circle_at_25%_22%,rgba(163,177,138,0.28),transparent_50%),linear-gradient(160deg,#f8f4ef_0%,#eee4d8_100%)] dark:bg-[radial-gradient(circle_at_25%_22%,rgba(143,191,148,0.18),transparent_50%),linear-gradient(160deg,#0d1a24_0%,#0a141d_100%)]"
+          className="relative w-full touch-pan-y overflow-hidden bg-[radial-gradient(circle_at_25%_22%,rgba(163,177,138,0.28),transparent_50%),linear-gradient(160deg,#f8f4ef_0%,#eee4d8_100%)] dark:bg-[radial-gradient(circle_at_25%_22%,rgba(143,191,148,0.18),transparent_50%),linear-gradient(160deg,#0d1a24_0%,#0a141d_100%)]"
           style={{ paddingTop: "100%" }}
+          onPointerDown={(event) => {
+            if (event.pointerType === "mouse" || productImages.length < 2) return;
+            swipeStartRef.current = { x: event.clientX, y: event.clientY };
+            event.currentTarget.setPointerCapture(event.pointerId);
+          }}
+          onPointerUp={(event) => {
+            const start = swipeStartRef.current;
+            swipeStartRef.current = null;
+            if (!start || productImages.length < 2) return;
+
+            const deltaX = event.clientX - start.x;
+            const deltaY = event.clientY - start.y;
+            if (Math.abs(deltaX) < 40 || Math.abs(deltaX) < Math.abs(deltaY) * 1.25) return;
+
+            event.preventDefault();
+            event.stopPropagation();
+            suppressLinkClickRef.current = true;
+            setImageIndex((current) => (current + (deltaX < 0 ? 1 : -1) + productImages.length) % productImages.length);
+            window.setTimeout(() => {
+              suppressLinkClickRef.current = false;
+            }, 400);
+          }}
+          onPointerCancel={() => {
+            swipeStartRef.current = null;
+          }}
+          onClickCapture={(event) => {
+            if (!suppressLinkClickRef.current) return;
+            event.preventDefault();
+            event.stopPropagation();
+            suppressLinkClickRef.current = false;
+          }}
         >
           <SafeProductImage
             src={visibleProductImage}
