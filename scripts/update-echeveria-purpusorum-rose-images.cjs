@@ -58,7 +58,7 @@ async function main() {
 
   if (process.env.KV_REST_API_URL && process.env.KV_REST_API_TOKEN) {
     const redis = new Redis({ url: process.env.KV_REST_API_URL, token: process.env.KV_REST_API_TOKEN });
-    await redis.del("catalog:products:v5");
+    await redis.del("catalog:products:v6");
   }
 
   const cronSecret = String(process.env.CRON_SECRET || "").trim();
@@ -86,4 +86,3 @@ main().catch((error) => {
   console.error(error.code ? `${error.code}: ${error.message}` : error.message || error);
   process.exitCode = 1;
 });
-
