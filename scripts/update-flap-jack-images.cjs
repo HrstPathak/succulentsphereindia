@@ -55,7 +55,7 @@ async function main() {
 
   if (process.env.KV_REST_API_URL && process.env.KV_REST_API_TOKEN) {
     const redis = new Redis({ url: process.env.KV_REST_API_URL, token: process.env.KV_REST_API_TOKEN });
-    await redis.del("catalog:products:v3");
+    await redis.del("catalog:products:v4");
   }
 
   const cronSecret = String(process.env.CRON_SECRET || "").trim();
