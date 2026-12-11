@@ -1,0 +1,63 @@
+{
+  "status": "executed",
+  "products": [
+    {
+      "handle": "schlumberger-tueacata",
+      "documentId": "schlumberger-tueacata",
+      "cover": "https://real-darkseagreen-squirrel-92.hostingersite.com/products/schlumberger-tueacata/1-Schlumbergera_truncata.png",
+      "images": [
+        {
+          "url": "https://real-darkseagreen-squirrel-92.hostingersite.com/products/schlumberger-tueacata/1-Schlumbergera_truncata.png",
+          "altText": "Schlumbergera truncata Christmas cactus"
+        },
+        {
+          "url": "https://real-darkseagreen-squirrel-92.hostingersite.com/products/schlumberger-tueacata/2-Schlumbergera_truncata.png",
+          "altText": "Schlumbergera truncata Christmas cactus, alternate view"
+        },
+        {
+          "url": "https://real-darkseagreen-squirrel-92.hostingersite.com/products/schlumberger-tueacata/3-Schlumbergera_truncata.png",
+          "altText": "Schlumbergera truncata Christmas cactus, close view"
+        }
+      ]
+    },
+    {
+      "handle": "crasulla-ovata",
+      "documentId": "crasulla-ovata",
+      "cover": "https://real-darkseagreen-squirrel-92.hostingersite.com/products/crasulla-ovata/1-Crasulla-ovata.jpg",
+      "images": [
+        {
+          "url": "https://real-darkseagreen-squirrel-92.hostingersite.com/products/crasulla-ovata/1-Crasulla-ovata.jpg",
+          "altText": "Crassula ovata jade plant"
+        },
+        {
+          "url": "https://real-darkseagreen-squirrel-92.hostingersite.com/products/crasulla-ovata/2-Crasulla-ovata.jpg",
+          "altText": "Crassula ovata jade plant, alternate view"
+        }
+      ]
+    },
+    {
+      "handle": "tomentosa-bears-paw",
+      "documentId": "tomentosa-bears-paw",
+      "cover": "https://real-darkseagreen-squirrel-92.hostingersite.com/products/tomentosa-bears-paw/1-Cotyledon_Tomentosa_Bear_s_Paw.jpg",
+      "images": [
+        {
+          "url": "https://real-darkseagreen-squirrel-92.hostingersite.com/products/tomentosa-bears-paw/1-Cotyledon_Tomentosa_Bear_s_Paw.jpg",
+          "altText": "Cotyledon tomentosa Bear's Paw succulent"
+        },
+        {
+          "url": "https://real-darkseagreen-squirrel-92.hostingersite.com/products/tomentosa-bears-paw/2-Cotyledon_Tomentosa_Bear_s_Paw_Close_up.jpg",
+          "altText": "Close-up of Cotyledon tomentosa Bear's Paw succulent"
+        },
+        {
+          "url": "https://real-darkseagreen-squirrel-92.hostingersite.com/products/tomentosa-bears-paw/3-Tomentosa_bears_paw.png",
+          "altText": "Cotyledon tomentosa Bear's Paw succulent, alternate view"
+        },
+        {
+          "url": "https://real-darkseagreen-squirrel-92.hostingersite.com/products/tomentosa-bears-paw/4-Tomentosa_bears_paw.jpg",
+          "altText": "Cotyledon tomentosa Bear's Paw succulent, fourth view"
+        }
+      ]
+    }
+  ],
+  "executedAt": "2026-12-11T18:52:30.601Z"
+}

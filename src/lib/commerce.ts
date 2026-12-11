@@ -231,7 +231,7 @@ async function getReviewsForProduct(productId: string): Promise<ProductReview[]>
 // The matching client half of this lives in src/lib/cachedFetch.ts.
 const CATALOG_CACHE_TTL_MS =
   Math.max(30_000, Number.parseInt(process.env.CATALOG_CACHE_TTL_MS || "", 10) || 5 * 60 * 1000);
-const CATALOG_REDIS_KEY = "catalog:products:v6";
+const CATALOG_REDIS_KEY = "catalog:products:v7";
 let catalogCache: { at: number; items: ReturnType<typeof mapProduct>[] } | null = null;
 let catalogRefresh: Promise<ReturnType<typeof mapProduct>[]> | null = null;
 
