@@ -12,7 +12,8 @@ const productHandle = productId;
 const mediaBase = `https://real-darkseagreen-squirrel-92.hostingersite.com/products/${productHandle}/`;
 const imageDetails = [
   ["1-Donkey_Tail.png", "Donkey Tail succulent plant"],
-  ["Donkey_Tail_2.avif", "Donkey Tail succulent plant, alternate view"],
+  ["2-Donkey_Tail.avif", "Donkey Tail succulent plant, alternate view"],
+  ["3-Donkey_Tail.jpg", "Donkey Tail succulent plant, third view"],
 ];
 
 function getApp() {
@@ -43,6 +44,7 @@ async function main() {
     image: images[0].url,
     images,
     imageAlt: images[0].altText,
+    imageAlts: images.map(({ altText }) => altText),
     updatedAt: new Date().toISOString(),
   });
 
@@ -69,7 +71,13 @@ async function main() {
     }
   }
 
-  console.log(`Updated ${productHandle}: ${images.map(({ url }) => url).join(", ")}`);
+  const updated = await ref.get();
+  console.log(JSON.stringify({
+    id: updated.id,
+    handle: updated.get("handle"),
+    image: updated.get("image"),
+    images: updated.get("images"),
+  }, null, 2));
   await app.delete();
 }
 
