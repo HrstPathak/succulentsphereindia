@@ -5,7 +5,6 @@ import { usePathname, useRouter } from "next/navigation";
 import CartCountBadge from "./CartCountBadge";
 import SearchBar from "../ui/SearchBar";
 import MobileDrawer from "./MobileDrawer";
-import DarkModeToggle from "../ui/DarkModeToggle";
 import WishlistCounter from "../wishlist/WishlistCounter";
 import { useCustomerSession } from "@/context/CustomerSessionContext";
 import { AlignLeft, CircleUserRound, Heart, LogOut, Search, ShieldCheck, ShoppingCart, User, X } from "lucide-react";
@@ -270,7 +269,6 @@ export default function Header() {
                 {accountTrigger}
               </Link>
             )}
-            <DarkModeToggle className="border-transparent bg-transparent hover:bg-black/5 dark:border-transparent dark:bg-transparent dark:hover:bg-white/10" />
           </div>
         </div>
 

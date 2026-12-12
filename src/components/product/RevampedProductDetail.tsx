@@ -5,7 +5,6 @@ import Link from "next/link";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useCart } from "../../context/CartContext";
 import { showSuccessToast } from "../../lib/toast";
-import DarkModeToggle from "../ui/DarkModeToggle";
 import WishlistButton from "../wishlist/WishlistButton";
 import { useGtmViewItem } from "@/hooks/useGtmViewItem";
 import { normalizeImageUrl, shouldBypassImageOptimization } from "@/lib/imageUrl";
@@ -217,7 +216,6 @@ export default function RevampedProductDetail({ product }: Props) {
               <h1 className="text-4xl text-[var(--color-text)] leading-tight">{product.title}</h1>
               <div className="ml-auto flex items-center gap-2">
                 <WishlistButton product={wishlistProduct} />
-                <DarkModeToggle />
               </div>
             </div>
 

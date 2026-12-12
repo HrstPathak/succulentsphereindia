@@ -3,7 +3,6 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { usePathname } from "next/navigation";
-import DarkModeToggle from "../ui/DarkModeToggle";
 import { AtSign, ChevronDown, ChevronRight, Facebook, FileText, Grid3X3, House, Info, Instagram, Mail, MessageCircle, Package, Phone, ShoppingBag, Sprout } from "lucide-react";
 
 export default function MobileDrawer({ open, onClose }: { open: boolean; onClose: () => void }) {
@@ -153,10 +152,6 @@ export default function MobileDrawer({ open, onClose }: { open: boolean; onClose
           </nav>
 
           <div className="absolute left-4 right-4 bottom-4 pt-5 border-t border-gray-100 dark:border-gray-700 bg-white dark:bg-[#071018]">
-            <div className="mb-4">
-              <DarkModeToggle variant="inline" />
-            </div>
-
             <div className="flex flex-col gap-2 text-sm text-gray-700 dark:text-gray-300">
               <a href="tel:+919458321209" className="inline-flex items-center gap-2 hover:text-[var(--color-brand)] transition-colors">
                 <Phone size={15} />
