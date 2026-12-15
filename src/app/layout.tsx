@@ -77,6 +77,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
+        <meta name="color-scheme" content="light" />
         <link rel="preconnect" href={MEDIA_HOST.origin} crossOrigin="anonymous" />
         <link rel="dns-prefetch" href={MEDIA_HOST.origin} />
         <link rel="preconnect" href="https://www.googletagmanager.com" />
@@ -105,10 +106,10 @@ gtag('config', '${gaMeasurementId}', {
 
         <Script id="ss-theme-init" strategy="beforeInteractive">
           {`(() => {
+            document.documentElement.classList.remove("dark");
+            document.documentElement.style.colorScheme = "light";
             try {
-              const stored = localStorage.getItem("ss_theme");
-              const useDark = stored === "dark";
-              document.documentElement.classList.toggle("dark", useDark);
+              localStorage.removeItem("ss_theme");
             } catch {}
           })();`}
         </Script>
