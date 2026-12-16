@@ -60,3 +60,4 @@ old data after a fix, reset the local state in this order:
 4. In the browser, hard refresh (`Ctrl+Shift+R`) or open an Incognito window —
    cached chunks, service workers and old tabs will keep serving the previous
    bundle otherwise.
+
