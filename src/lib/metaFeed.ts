@@ -5,6 +5,8 @@ import { Redis } from "@upstash/redis";
 // TTL for caches
 export const CACHE_TTL_SECONDS = 60 * 60; // 1 hour
 export const REDIS_KEY = "meta:catalog:csv";
+// Meta accepts up to 20 supplementary product images in one field.
+const MAX_ADDITIONAL_IMAGES = 20;
 // Long-lived TTL for the cached CSV itself: the hourly "warm" scheduler checks
 // GENERATED_AT_KEY instead of re-reading Firestore, so the CSV must outlive the
 // serving freshness window or every hourly run would still rebuild the feed.
@@ -153,11 +155,6 @@ export async function generateCsv(siteUrl: string) {
   const eligibleProducts = products
     .filter((product: any) => !["draft", "archived", "unlisted"].includes(String(product.status || "").toLowerCase()))
     .filter((product: any) => (product.handle || product.id) && (product.title || product.name) && productImageUrls(product).length);
-  const maxExtraImages = eligibleProducts.reduce(
-    (max: number, product: any) => Math.max(max, productImageUrls(product).length - 1),
-    0,
-  );
-
   const columns = [
     "id",
     "title",
@@ -168,9 +165,7 @@ export async function generateCsv(siteUrl: string) {
     "sale_price",
     "link",
     "image_link",
-    ...Array.from({ length: maxExtraImages }, (_, index) =>
-      index === 0 ? "additional_image_link" : `additional_image_link_${index + 1}`,
-    ),
+    "additional_image_link",
     "brand",
     "product_type",
   ];
@@ -195,7 +190,11 @@ export async function generateCsv(siteUrl: string) {
         Number.isFinite(discountedPrice) && Number(product.compareAtPrice ?? 0) > 0 && discountedPrice < displayPrice ? `${discountedPrice.toFixed(2)} INR` : "",
         absoluteUrl(`/products/${encodeURIComponent(String(product.handle || product.id || ""))}`, siteUrl),
         absoluteUrl(images[0], siteUrl),
-        ...Array.from({ length: maxExtraImages }, (_, index) => absoluteUrl(images[index + 1] || "", siteUrl)),
+        images
+          .slice(1, MAX_ADDITIONAL_IMAGES + 1)
+          .map((image: string) => absoluteUrl(image, siteUrl))
+          .filter(Boolean)
+          .join("|"),
         String(product.vendor || "Succulent Sphere"),
         String(product.productType || product.type || "Plants"),
       ].map(csv).join(",");
@@ -334,6 +333,7 @@ export async function generateAndCache(siteUrl: string) {
       const rows = mockProducts.slice(0, 50).map((product: any) => {
         const retailerId = normalizeRetailerId(product.handle || product.id || product.title || product.name);
         const inStock = product.available !== false;
+        const images = productImageUrls(product);
         return [
           retailerId,
           product.title || product.name || "",
@@ -343,8 +343,12 @@ export async function generateAndCache(siteUrl: string) {
           `${Number.isFinite(Number(product.price)) ? Number(product.price).toFixed(2) : "0.00"} INR`,
           "",
           absoluteUrl(`/products/${encodeURIComponent(String(product.handle || product.id || ""))}`, siteUrl),
-          absoluteUrl(product.image, siteUrl),
-          "",
+          absoluteUrl(images[0] || product.image, siteUrl),
+          images
+            .slice(1, MAX_ADDITIONAL_IMAGES + 1)
+            .map((image: string) => absoluteUrl(image, siteUrl))
+            .filter(Boolean)
+            .join("|"),
           String(product.productType || product.type || "Succulent Plant"),
           String(product.productType || product.type || "Plants"),
         ].map(csv).join(",");

@@ -13,6 +13,8 @@ let _cachedAt = 0;
 let _cachedSiteUrl = "";
 const CACHE_TTL_SECONDS = 60 * 60; // 1 hour
 const REDIS_KEY = "meta:catalog:csv";
+// Meta accepts up to 20 supplementary product images in one field.
+const MAX_ADDITIONAL_IMAGES = 20;
 
 let redisClient: Redis | null = null;
 try {
@@ -139,11 +141,6 @@ export async function GET(request: Request) {
     const eligibleProducts = products
       .filter((product: any) => !["draft", "archived", "unlisted"].includes(String(product.status || "").toLowerCase()))
       .filter((product: any) => (product.handle || product.id) && (product.title || product.name) && productImageUrls(product).length);
-    const maxExtraImages = eligibleProducts.reduce(
-      (max: number, product: any) => Math.max(max, productImageUrls(product).length - 1),
-      0,
-    );
-
     const columns = [
       "id",
       "title",
@@ -154,9 +151,7 @@ export async function GET(request: Request) {
       "sale_price",
       "link",
       "image_link",
-      ...Array.from({ length: maxExtraImages }, (_, index) =>
-        index === 0 ? "additional_image_link" : `additional_image_link_${index + 1}`,
-      ),
+      "additional_image_link",
       "brand",
       "product_type",
     ];
@@ -181,7 +176,11 @@ export async function GET(request: Request) {
           Number.isFinite(discountedPrice) && Number(product.compareAtPrice ?? 0) > 0 && discountedPrice < displayPrice ? `${discountedPrice.toFixed(2)} INR` : "",
           absoluteUrl(`/products/${encodeURIComponent(String(product.handle || product.id || ""))}`, siteUrl),
           absoluteUrl(images[0], siteUrl),
-          ...Array.from({ length: maxExtraImages }, (_, index) => absoluteUrl(images[index + 1] || "", siteUrl)),
+          images
+            .slice(1, MAX_ADDITIONAL_IMAGES + 1)
+            .map((image: string) => absoluteUrl(image, siteUrl))
+            .filter(Boolean)
+            .join("|"),
           String(product.vendor || "Succulent Sphere"),
           String(product.productType || product.type || "Plants"),
         ].map(csv).join(",");
@@ -207,10 +206,6 @@ export async function GET(request: Request) {
     // As a last resort, serve a small fallback feed from bundled mock data so crawlers get a valid payload.
     try {
       const fallbackProducts = mockProducts.slice(0, 50);
-      const maxExtraImages = fallbackProducts.reduce(
-        (max: number, product: any) => Math.max(max, productImageUrls(product).length - 1),
-        0,
-      );
       const fallbackRows = fallbackProducts.map((product: any) => {
           const retailerId = normalizeRetailerId(product.handle || product.id || product.title || product.name);
           const inStock = product.available !== false;
@@ -225,7 +220,11 @@ export async function GET(request: Request) {
             "",
             absoluteUrl(`/products/${encodeURIComponent(String(product.handle || product.id || ""))}`, siteUrl),
             absoluteUrl(images[0] || product.image, siteUrl),
-            ...Array.from({ length: maxExtraImages }, (_, index) => absoluteUrl(images[index + 1] || "", siteUrl)),
+            images
+              .slice(1, MAX_ADDITIONAL_IMAGES + 1)
+              .map((image: string) => absoluteUrl(image, siteUrl))
+              .filter(Boolean)
+              .join("|"),
             String(product.productType || product.type || "Succulent Plant"),
             String(product.productType || product.type || "Plants"),
           ].map(csv).join(",");
@@ -240,9 +239,7 @@ export async function GET(request: Request) {
         "sale_price",
         "link",
         "image_link",
-        ...Array.from({ length: maxExtraImages }, (_, index) =>
-          index === 0 ? "additional_image_link" : `additional_image_link_${index + 1}`,
-        ),
+        "additional_image_link",
         "brand",
         "product_type",
       ].join(","), ...fallbackRows].join("\n");
