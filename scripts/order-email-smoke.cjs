@@ -127,6 +127,7 @@ const orderEmail = loadTypeScriptWithMocks(
     "@/lib/email-thumbnail": emailThumbnail,
     "@/lib/delhiveryTracking": {
       buildDelhiveryTrackingUrl: (n) => `https://track.delhivery.com/track/package/${n}`,
+      buildDelhiveryAppTrackingUrl: (n) => `https://www.delhivery.com/track-v2/package/${encodeURIComponent(n)}`,
       buildOrderTrackerUrl: (n) => `https://succulentsphere.com/order-tracker?awb=${encodeURIComponent(n)}`,
     },
     "@/lib/email-templates/orderStatus": loadTemplate("orderStatus.ts"),
@@ -196,6 +197,9 @@ async function testFirstSendStillDelivers() {
   assert.match(sent[0].subject, /#1009/);
   assert.ok(sent[0].text && sent[0].text.length > 200, "a plain-text part must be sent");
   assert.ok(sent[0].html.includes(AWB), "the tracking number must reach the email");
+  const directCarrierUrl = `https://www.delhivery.com/track-v2/package/${AWB}`;
+  assert.ok(sent[0].html.includes(directCarrierUrl), "the email must link to Delhivery's tracking app");
+  assert.ok(sent[0].text.includes(directCarrierUrl), "the text email must link to Delhivery's tracking app");
   assert.equal(writes.at(-1).statusEmail_IN_TRANSIT.provider, "resend", "the provider must be recorded");
 }
 

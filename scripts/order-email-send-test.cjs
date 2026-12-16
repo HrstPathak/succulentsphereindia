@@ -129,6 +129,7 @@ const orderEmail = loadTypeScriptWithMocks(
     ),
     "@/lib/delhiveryTracking": {
       buildDelhiveryTrackingUrl: (n) => `https://www.delhivery.com/track/package/${n}`,
+      buildDelhiveryAppTrackingUrl: (n) => `https://www.delhivery.com/track-v2/package/${encodeURIComponent(n)}`,
     },
     "@/lib/email-templates/orderStatus": loadTemplate("orderStatus.ts"),
     // order-email.ts imports the confirmation module unconditionally, so this

@@ -131,7 +131,7 @@ const STATUS_COPY: Record<OrderStatusEmailStatus, StatusCopy> = {
     detail:
       "We have packed your plants carefully and handed them to the courier. They are now travelling to you.",
     ctaLabel: "Track your shipment",
-    ctaFallback: "delhivery.com/track/package/",
+    ctaFallback: "delhivery.com/track-v2/package/",
     subject: "is on its way",
     preheader: "has left our studio \u2014 track your plants right here.",
     heroAlt: "A box of succulents packed and ready to ship",
@@ -147,7 +147,7 @@ const STATUS_COPY: Record<OrderStatusEmailStatus, StatusCopy> = {
     detail:
       "The agent may call before arriving, and any cash on delivery amount is collected at the door.",
     ctaLabel: "Track your delivery",
-    ctaFallback: "delhivery.com/track/package/",
+    ctaFallback: "delhivery.com/track-v2/package/",
     subject: "is out for delivery",
     preheader: "is out for delivery today.",
     heroAlt: "A box of succulents packed and ready to ship",
@@ -229,7 +229,7 @@ export function buildOrderStatusEmail(input: OrderStatusEmailInput): OrderStatus
   // In-transit and out-for-delivery both point at the store's tracker; the
   // terminal states point back into the shop instead.
   const ctaUrl = copy.showsTracking
-    ? String(input.trackingUrl || (tracking ? `https://succulentsphere.com/order-tracker?awb=${encodeURIComponent(tracking)}` : shopUrl))
+    ? String(input.trackingUrl || (tracking ? `https://www.delhivery.com/track-v2/package/${encodeURIComponent(tracking)}` : shopUrl))
     : shopUrl;
 
   const showTracking = copy.showsTracking && Boolean(tracking);
@@ -296,7 +296,7 @@ function buildPlainText(input: OrderStatusEmailInput, copy: StatusCopy): string 
   const ctaUrl = copy.showsTracking
     ? String(
         input.trackingUrl ||
-          (tracking ? `https://succulentsphere.com/order-tracker?awb=${encodeURIComponent(tracking)}` : shopUrl),
+          (tracking ? `https://www.delhivery.com/track-v2/package/${encodeURIComponent(tracking)}` : shopUrl),
       )
     : shopUrl;
 

@@ -3,7 +3,7 @@ import "server-only";
 import { getFirebaseDb } from "@/lib/firebase-admin";
 import { buildProductThumbnails } from "@/lib/email-thumbnail";
 import { configuredEmailProvider, sendEmail } from "@/lib/email-sender";
-import { buildOrderTrackerUrl } from "@/lib/delhiveryTracking";
+import { buildDelhiveryAppTrackingUrl } from "@/lib/delhiveryTracking";
 import { buildOrderStatusEmail } from "@/lib/email-templates/orderStatus";
 import {
   buildAdminOrderAlertEmail,
@@ -193,7 +193,7 @@ export async function sendOrderStatusEmail(input: {
     orderNumber: input.orderNumber,
     customerName: input.customerName,
     trackingNumber,
-    trackingUrl: trackingNumber ? buildOrderTrackerUrl(trackingNumber) : "",
+    trackingUrl: trackingNumber ? buildDelhiveryAppTrackingUrl(trackingNumber) : "",
     carrier: input.carrier,
     amountDue: input.amountDue,
   });
@@ -290,7 +290,7 @@ export async function sendTrackingEmail(input: {
     orderNumber: input.orderNumber,
     customerName: input.customerName,
     trackingNumber,
-    trackingUrl: trackingNumber ? buildOrderTrackerUrl(trackingNumber) : "",
+    trackingUrl: trackingNumber ? buildDelhiveryAppTrackingUrl(trackingNumber) : "",
     carrier,
   });
 
@@ -363,7 +363,7 @@ export async function sendManualOrderTrackingEmail(input: {
     orderNumber: input.orderNumber,
     customerName: input.customerName,
     trackingNumber,
-    trackingUrl: buildOrderTrackerUrl(trackingNumber),
+    trackingUrl: buildDelhiveryAppTrackingUrl(trackingNumber),
     carrier: input.carrier || "Delhivery",
   });
 

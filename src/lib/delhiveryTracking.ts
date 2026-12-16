@@ -62,6 +62,14 @@ export function buildDelhiveryTrackingUrl(awb: unknown) {
     : "";
 }
 
+/** Builds Delhivery's current tracking-app URL for customer tracking emails. */
+export function buildDelhiveryAppTrackingUrl(awb: unknown) {
+  const waybill = String(awb || "").trim();
+  return waybill
+    ? `https://www.delhivery.com/track-v2/package/${encodeURIComponent(waybill)}`
+    : "";
+}
+
 /** Builds the store's delivery-tracking link with the AWB prefilled. */
 export function buildOrderTrackerUrl(awb: unknown, siteOrigin?: string | null) {
   const waybill = String(awb || "").trim();
