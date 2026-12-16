@@ -4,7 +4,7 @@ import OrderTrackerClient from "@/components/order-tracker/OrderTrackerClient";
 export const metadata: Metadata = {
   title: "Track Your Order",
   description:
-    "Track your Succulent Hub order status from confirmation to delivery with real-time shipment updates.",
+    "Track your Succulent Sphere order, view Delhivery shipment updates, and review your verified order details.",
   alternates: {
     canonical: "/order-tracker",
   },

@@ -8,8 +8,8 @@ export type ShippingProgressInput = {
 
 export const SHIPPING_STEP_TITLES = [
   "Order Confirmed",
-  "In Process",
-  "Shipped",
+  "Manifested",
+  "In Transit",
   "Out for Delivery",
   "Delivered",
 ] as const;
@@ -75,8 +75,8 @@ function getShipmentStage(eventList: string[], hasTracking: boolean) {
   }
 
   if (
-    hasAny(events, "OUT_FOR_DELIVERY", "ATTEMPTED_DELIVERY") ||
-    hasMatch(eventList, "OUT_FOR_DELIVERY", "ATTEMPTED_DELIVERY")
+    hasAny(events, "OUT_FOR_DELIVERY", "ATTEMPTED_DELIVERY", "DISPATCHED") ||
+    hasMatch(eventList, "OUT_FOR_DELIVERY", "ATTEMPTED_DELIVERY", "DISPATCHED")
   ) {
     return { step: 3, label: "Out for Delivery", active: true };
   }
@@ -85,40 +85,41 @@ function getShipmentStage(eventList: string[], hasTracking: boolean) {
     hasAny(
       events,
       "IN_TRANSIT",
-      "CONFIRMED",
-      "LABEL_PRINTED",
-      "LABEL_PURCHASED",
       "CARRIER_PICKED_UP",
       "PICKED_UP",
-      "READY_FOR_PICKUP",
       "ON_THE_WAY",
       "ON_THE_WAY_SHIPMENT",
       "PACKAGE_LOADED",
       "REACHED_DESTINATION_CITY",
       "IN_FACILITY",
+      "PENDING",
       "DELAYED"
     ) ||
     hasMatch(
       eventList,
       "IN_TRANSIT",
-      "CONFIRMED",
-      "LABEL_PRINTED",
-      "LABEL_PURCHASED",
       "CARRIER_PICKED_UP",
       "PICKED_UP",
-      "READY_FOR_PICKUP",
       "ON_THE_WAY",
       "PACKAGE_LOADED",
       "REACHED_DESTINATION_CITY",
       "IN_FACILITY",
+      "PENDING",
       "DELAYED"
     )
   ) {
-    return { step: 2, label: "Shipped", active: true };
+    return { step: 2, label: "In transit", active: true };
+  }
+
+  if (
+    hasAny(events, "MANIFESTED", "NOT_PICKED", "LABEL_CREATED", "LABEL_PRINTED", "LABEL_PURCHASED", "READY_FOR_PICKUP", "CONFIRMED") ||
+    hasMatch(eventList, "MANIFESTED", "NOT_PICKED", "LABEL_CREATED", "LABEL_PRINTED", "LABEL_PURCHASED", "READY_FOR_PICKUP")
+  ) {
+    return { step: 1, label: "Manifested", active: false };
   }
 
   if (hasTracking) {
-    return { step: 2, label: "Shipped", active: false };
+    return { step: 1, label: "Manifested", active: false };
   }
 
   return null;
@@ -261,7 +262,9 @@ export function resolveShippingPresentation(input: ShippingProgressInput): Shipp
         winner === shipmentStage
           ? shipmentStage!.step >= 4
             ? "Delhivery marked this shipment as delivered."
-            : "Your order is on the way."
+            : shipmentStage!.step === 1
+              ? "The shipment is manifested. Delhivery has not recorded a pickup scan yet."
+              : "Your order is on the way."
           : manual.caption,
       isDelivered: winner.step >= 4,
       isOnHold: false,
@@ -278,6 +281,8 @@ export function resolveShippingPresentation(input: ShippingProgressInput): Shipp
           ? "Delhivery marked this shipment as delivered."
           : shipmentStage.step >= 3
             ? "Delhivery marked this shipment as out for delivery."
+            : shipmentStage.step === 1
+              ? "The shipment is manifested. Delhivery has not recorded a pickup scan yet."
             : "Your order has been handed to Delhivery and is on the way.",
       isDelivered: shipmentStage.step >= 4,
       isOnHold: workState.key === "ON_HOLD",
@@ -291,9 +296,9 @@ export function resolveShippingPresentation(input: ShippingProgressInput): Shipp
     hasTracking
   ) {
     return {
-      step: 2,
-      label: "Shipped",
-      trackerCaption: "Your order has been handed to Delhivery. Tracking updates will appear once scans come in.",
+      step: 1,
+      label: "Manifested",
+      trackerCaption: "A shipping label is available. Tracking will move forward after Delhivery records pickup.",
       isDelivered: false,
       isOnHold: workState.key === "ON_HOLD",
       hasShipmentActivity: false,

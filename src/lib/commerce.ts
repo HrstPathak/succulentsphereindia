@@ -43,12 +43,18 @@ export interface FirebaseCustomerOrder {
   currentSubtotalPrice?: Money; currentTotalShippingPrice?: Money; currentTotalTax?: Money; currentTotalPrice?: Money;
   totalPrice: Money;
   paymentMode?: string;
+  paymentStatus?: string;
   paymentReceived?: number;
   codDepositAmount?: number;
   codBalance?: number;
   codFee?: number;
+  discount?: number;
+  shippingAddress?: FirebaseOrderShippingAddress;
 }
 export interface FirebaseOrderTrackingEntry { number: string; url: string; company: string; }
+export interface FirebaseOrderShippingAddress {
+  fullName: string; address: string; city: string; state: string; pincode: string; phone: string;
+}
 export interface FirebaseCustomerOrderLineItem {
   id: string; title: string; quantity: number; variantTitle: string; productHandle: string; image: string; imageAlt?: string;
   customAttributes?: { key: string; value: string }[]; originalTotalPrice?: Money; discountedTotalPrice?: Money; price: Money;
@@ -482,14 +488,62 @@ export async function fetchPlantCareArticleByHandle(handleInput: unknown): Promi
 }
 function mapOrder(id: string, raw: Record<string, any>): FirebaseCustomerOrder {
   const lineItems = Array.isArray(raw.lineItems) ? raw.lineItems : [];
+  const customer = raw.customer && typeof raw.customer === "object" ? raw.customer : {};
+  const address = raw.shippingAddress && typeof raw.shippingAddress === "object" ? raw.shippingAddress : {};
   const payment = getOrderPaymentSummary(raw);
   const grandTotal = payment.grandTotal;
+  const rawPaymentMode = String(raw.paymentMode || raw.payment_method).trim().toLowerCase();
+  const financialStatus = string(raw.financialStatus, "PENDING");
+  const paymentStatus = string(raw.paymentStatus);
+  const paymentMode = rawPaymentMode === "admin_test"
+    ? "admin_test"
+    : payment.paymentMode === "COD"
+      ? payment.depositAmount > 0 ? "cod_deposit" : "cod"
+      : "prepaid";
+  const paidStatus = ["PAID", "CAPTURED", "SUCCESS"].includes(financialStatus.toUpperCase()) || ["paid", "captured", "success"].includes(paymentStatus.toLowerCase());
+  const explicitPaidAmount = optionalNumeric(raw.paymentReceived ?? raw.paidAmount ?? raw.razorpayAmount);
+  const paymentReceived = paymentMode === "admin_test"
+    ? 0
+    : payment.paymentMode === "COD"
+      ? payment.paidAmount
+      : explicitPaidAmount ?? (paidStatus ? grandTotal : 0);
   const totalCurrency =
     raw.currentTotalPrice?.currencyCode ||
     raw.totalPrice?.currencyCode ||
     raw.currency ||
     "INR";
-  return { id, orderNumber: numeric(raw.orderNumber), processedAt: string(raw.processedAt || raw.createdAt), fulfillmentStatus: string(raw.fulfillmentStatus, "UNFULFILLED"), financialStatus: string(raw.financialStatus, "PENDING"), paymentMode: String(raw.paymentMode || raw.payment_method) === "admin_test" ? "admin_test" : payment.paymentMode === "COD" ? (payment.depositAmount > 0 ? "cod_deposit" : "cod") : "prepaid", paymentReceived: payment.paidAmount, codDepositAmount: payment.depositAmount, codBalance: payment.codBalance, codFee: optionalNumeric(raw.codFee), tags: list(raw.tags), fulfillmentOrderStatuses: list(raw.fulfillmentOrderStatuses), tracking: Array.isArray(raw.tracking) ? raw.tracking.map((x: any) => ({ number: string(x.number), url: string(x.url), company: string(x.company) })) : [], fulfillmentEvents: list(raw.fulfillmentEvents), lineItems: lineItems.map((item: any, index: number) => ({ id: string(item.id, `${id}-${index}`), title: string(item.title), quantity: numeric(item.quantity, 1), variantTitle: string(item.variantTitle), productHandle: string(item.productHandle), image: string(item.image), imageAlt: string(item.imageAlt), customAttributes: Array.isArray(item.customAttributes) ? item.customAttributes : [], originalTotalPrice: item.originalTotalPrice ? money(item.originalTotalPrice) : undefined, discountedTotalPrice: item.discountedTotalPrice ? money(item.discountedTotalPrice) : undefined, price: money(item.price ?? { amount: item.unitPrice, currencyCode: raw.currency || "INR" }) })), currentSubtotalPrice: raw.currentSubtotalPrice ? money(raw.currentSubtotalPrice) : money({ amount: raw.subtotal, currencyCode: raw.currency || "INR" }), currentTotalShippingPrice: raw.currentTotalShippingPrice ? money(raw.currentTotalShippingPrice) : money({ amount: raw.shipping, currencyCode: raw.currency || "INR" }), currentTotalTax: raw.currentTotalTax ? money(raw.currentTotalTax) : undefined, currentTotalPrice: money({ amount: grandTotal, currencyCode: totalCurrency }), totalPrice: money({ amount: grandTotal, currencyCode: totalCurrency }) };
+  return {
+    id,
+    orderNumber: numeric(raw.orderNumber),
+    processedAt: string(raw.processedAt || raw.createdAt),
+    fulfillmentStatus: string(raw.fulfillmentStatus, "UNFULFILLED"),
+    financialStatus,
+    paymentMode,
+    paymentStatus,
+    paymentReceived,
+    codDepositAmount: payment.depositAmount,
+    codBalance: payment.codBalance,
+    codFee: optionalNumeric(raw.codFee),
+    discount: optionalNumeric(raw.discount),
+    shippingAddress: {
+      fullName: string(customer.fullName || customer.name || address.fullName || raw.customerName),
+      address: string(customer.address || address.address || address.address1 || raw.address),
+      city: string(customer.city || address.city || raw.city),
+      state: string(customer.state || address.state || raw.state),
+      pincode: string(customer.pincode || address.pincode || address.zip || raw.pincode),
+      phone: string(customer.phone || address.phone || raw.phone),
+    },
+    tags: list(raw.tags),
+    fulfillmentOrderStatuses: list(raw.fulfillmentOrderStatuses),
+    tracking: Array.isArray(raw.tracking) ? raw.tracking.map((x: any) => ({ number: string(x.number), url: string(x.url), company: string(x.company) })) : [],
+    fulfillmentEvents: list(raw.fulfillmentEvents),
+    lineItems: lineItems.map((item: any, index: number) => ({ id: string(item.id, `${id}-${index}`), title: string(item.title), quantity: numeric(item.quantity, 1), variantTitle: string(item.variantTitle), productHandle: string(item.productHandle), image: string(item.image), imageAlt: string(item.imageAlt), customAttributes: Array.isArray(item.customAttributes) ? item.customAttributes : [], originalTotalPrice: item.originalTotalPrice ? money(item.originalTotalPrice) : undefined, discountedTotalPrice: item.discountedTotalPrice ? money(item.discountedTotalPrice) : undefined, price: money(item.price ?? { amount: item.unitPrice, currencyCode: raw.currency || "INR" }) })),
+    currentSubtotalPrice: raw.currentSubtotalPrice ? money(raw.currentSubtotalPrice) : money({ amount: raw.subtotal, currencyCode: raw.currency || "INR" }),
+    currentTotalShippingPrice: raw.currentTotalShippingPrice ? money(raw.currentTotalShippingPrice) : money({ amount: raw.shipping, currencyCode: raw.currency || "INR" }),
+    currentTotalTax: raw.currentTotalTax ? money(raw.currentTotalTax) : undefined,
+    currentTotalPrice: money({ amount: grandTotal, currencyCode: totalCurrency }),
+    totalPrice: money({ amount: grandTotal, currencyCode: totalCurrency }),
+  };
 }
 export async function fetchOrderByEmailAndNumber(email: string, orderNumber: string) { const snapshot = await getFirebaseDb().collection("orders").where("emailLower", "==", email.toLowerCase()).where("orderNumber", "==", Number(orderNumber.replace(/^#/, ""))).limit(1).get(); return snapshot.empty ? null : mapOrder(snapshot.docs[0]!.id, snapshot.docs[0]!.data()); }
 export async function fetchCustomerOrdersByUid(uid: string, limitCount = 50) {
