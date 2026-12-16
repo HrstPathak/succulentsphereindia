@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   BadgeCheck,
   Box,
@@ -63,6 +63,12 @@ type TrackOrderApiError = {
   error?: string | { code?: string; message?: string };
 };
 
+type AwbTrackResponse = {
+  awb?: string;
+  status?: string | null;
+  error?: string;
+};
+
 const STEPS = [
   { title: "Order Confirmed", Icon: BadgeCheck },
   { title: "In Process", Icon: Box },
@@ -81,13 +87,48 @@ function formatOrderDate(value: string) {
   });
 }
 
-export default function OrderTrackerClient() {
+export default function OrderTrackerClient({ initialAwb = "" }: { initialAwb?: string }) {
   const [orderNumber, setOrderNumber] = useState("");
   const [email, setEmail] = useState("");
   const [fieldErrors, setFieldErrors] = useState<{ orderNumber?: string; email?: string }>({});
   const [serverError, setServerError] = useState("");
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<TrackResponse | null>(null);
+  const [awbStatus, setAwbStatus] = useState("");
+  const [awbError, setAwbError] = useState("");
+  const [awbLoading, setAwbLoading] = useState(false);
+  const [awbRefreshKey, setAwbRefreshKey] = useState(0);
+
+  useEffect(() => {
+    if (!initialAwb) return;
+
+    let active = true;
+    setAwbLoading(true);
+    setAwbError("");
+    setAwbStatus("");
+
+    fetch("/api/track-awb", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ awb: initialAwb }),
+      cache: "no-store",
+    })
+      .then(async (response) => {
+        const payload = (await response.json()) as AwbTrackResponse;
+        if (!response.ok) throw new Error(payload.error || "Unable to load tracking.");
+        if (active) setAwbStatus(String(payload.status || "").trim());
+      })
+      .catch((error) => {
+        if (active) setAwbError(String(error?.message || "Unable to load tracking."));
+      })
+      .finally(() => {
+        if (active) setAwbLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [initialAwb, awbRefreshKey]);
 
   const safeStep = useMemo(() => {
     if (!result) return -1;
@@ -210,6 +251,34 @@ export default function OrderTrackerClient() {
             Follow your succulent&apos;s journey from our greenhouse to your home.
           </p>
         </div>
+
+        {initialAwb && (
+          <div className="mx-auto mb-8 max-w-2xl rounded-2xl border border-[rgba(52,78,65,0.16)] bg-white/75 p-6 shadow-[0_24px_50px_-35px_rgba(52,78,65,0.55)] backdrop-blur-xl dark:bg-[#0f2130]/70 sm:p-8">
+            <div className="flex flex-wrap items-start justify-between gap-4">
+              <div>
+                <p className="text-xs uppercase tracking-wide text-[var(--auth-muted)]">Delivery tracking · Delhivery</p>
+                <p className="mt-1 font-mono text-base font-semibold text-[var(--color-text)]">AWB {initialAwb}</p>
+                <p className="mt-3 text-sm text-[var(--color-text)]">
+                  {awbLoading
+                    ? "Checking the latest shipment update…"
+                    : awbError
+                      ? awbError
+                      : awbStatus
+                        ? `Latest update: ${formatAwbStatus(awbStatus)}`
+                        : "No carrier scan is available yet. Please check again after Delhivery picks up the shipment."}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setAwbRefreshKey((key) => key + 1)}
+                disabled={awbLoading}
+                className="rounded-xl border border-[rgba(52,78,65,0.25)] px-4 py-2 text-sm font-semibold text-[var(--color-brand)] transition hover:bg-white disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                Refresh status
+              </button>
+            </div>
+          </div>
+        )}
 
         <div className="mx-auto max-w-2xl rounded-2xl border border-[rgba(52,78,65,0.15)] bg-white/60 p-6 shadow-[0_24px_50px_-35px_rgba(52,78,65,0.6)] backdrop-blur-xl dark:bg-[#0c1c26]/70 sm:p-8">
           <form onSubmit={onSubmit} className="space-y-4">
@@ -365,4 +434,16 @@ function InfoItem({ label, value }: { label: string; value: string }) {
       <p className="mt-1 text-sm font-semibold text-[var(--color-text)]">{value}</p>
     </div>
   );
+}
+
+function formatAwbStatus(value: string) {
+  const known: Record<string, string> = {
+    IN_TRANSIT: "In transit",
+    OUT_FOR_DELIVERY: "Out for delivery",
+    DELIVERED: "Delivered",
+    CARRIER_PICKED_UP: "Picked up by Delhivery",
+    READY_FOR_PICKUP: "Ready for pickup",
+  };
+  const normalized = value.trim().toUpperCase().replace(/\s+/g, "_");
+  return known[normalized] || value.replace(/_/g, " ");
 }

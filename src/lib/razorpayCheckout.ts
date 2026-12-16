@@ -25,6 +25,7 @@ export type CartItem = {
   itemCategory?: string;
   image?: string;
   imageAlt?: string;
+  imageCandidates?: string[];
 };
 export type CustomerInfo = {
   fullName?: string;
@@ -192,6 +193,9 @@ export async function priceCartItems(items: CartItem[]) {
       itemCategory: clean(product.productType || product.type),
       image: clean(product.image),
       imageAlt: clean(product.imageAlt),
+      imageCandidates: Array.isArray(product.images)
+        ? product.images.map((value: unknown) => clean(value)).filter(Boolean)
+        : [],
     });
   }
 
@@ -626,12 +630,15 @@ export async function ensureFirebaseOrderForPayment(input: { razorpayOrderId: st
         orderNumber,
         customerName: clean(session.customer.fullName),
         customerEmail: clean(session.customer.email),
-        items: orderItems.map((item) => ({
+        items: orderItems.map((item, index) => ({
           title: item.title,
           quantity: item.quantity,
           price: item.price.amount,
           image: item.image,
           imageAlt: item.imageAlt,
+          imageCandidates: Array.isArray(products[index]?.data()?.images)
+            ? products[index]!.data()!.images.map((value: unknown) => clean(value)).filter(Boolean)
+            : [],
         })),
         total: session.totalWithCod,
         paymentMode: session.paymentMode,

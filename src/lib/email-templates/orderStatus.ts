@@ -77,7 +77,7 @@ export type OrderStatusEmailInput = {
   status: OrderStatusEmailStatus;
   orderNumber: number | string;
   customerName?: string | null;
-  /** Shown in the tracking panel and links to the carrier page. */
+  /** Shown in the tracking panel and links to the store's delivery tracker. */
   trackingNumber?: string | null;
   trackingUrl?: string | null;
   carrier?: string | null;
@@ -226,10 +226,10 @@ export function buildOrderStatusEmail(input: OrderStatusEmailInput): OrderStatus
   const heroUrl = assetUrl(base, "hero-email.jpg");
   const siteHost = base.replace(/^https?:\/\//, "").replace(/\/+$/, "");
 
-  // In-transit and out-for-delivery both point at the carrier page; the
+  // In-transit and out-for-delivery both point at the store's tracker; the
   // terminal states point back into the shop instead.
   const ctaUrl = copy.showsTracking
-    ? String(input.trackingUrl || (tracking ? `https://www.delhivery.com/track/package/${encodeURIComponent(tracking)}` : shopUrl))
+    ? String(input.trackingUrl || (tracking ? `https://succulentsphere.com/order-tracker?awb=${encodeURIComponent(tracking)}` : shopUrl))
     : shopUrl;
 
   const showTracking = copy.showsTracking && Boolean(tracking);
@@ -296,7 +296,7 @@ function buildPlainText(input: OrderStatusEmailInput, copy: StatusCopy): string 
   const ctaUrl = copy.showsTracking
     ? String(
         input.trackingUrl ||
-          (tracking ? `https://www.delhivery.com/track/package/${encodeURIComponent(tracking)}` : shopUrl),
+          (tracking ? `https://succulentsphere.com/order-tracker?awb=${encodeURIComponent(tracking)}` : shopUrl),
       )
     : shopUrl;
 

@@ -1,5 +1,6 @@
 import "server-only";
 import { normalizeImageUrl } from "@/lib/imageUrl";
+import { MEDIA_BASE_URL } from "@/lib/media";
 
 /**
  * Product thumbnails for the order confirmation email, as MIME inline parts.
@@ -61,7 +62,7 @@ export type InlineImage = {
   filename: string;
 };
 
-export type ThumbnailedItems<T extends { image?: string }> = {
+export type ThumbnailedItems<T extends { image?: string; imageCandidates?: string[] }> = {
   /** The same items, with `image` rewritten to a `cid:` reference. */
   items: T[];
   attachments: InlineImage[];
@@ -70,7 +71,10 @@ export type ThumbnailedItems<T extends { image?: string }> = {
 };
 
 function usableRemoteUrl(value: unknown): string {
-  const url = normalizeImageUrl(value, "").trim();
+  let url = normalizeImageUrl(value, "").trim();
+  if (url.startsWith("/sites/images/")) {
+    url = `${MEDIA_BASE_URL.replace(/\/+$/, "")}${url}`;
+  }
   if (!/^https?:\/\//i.test(url)) return "";
   try {
     // A URL that parses is one worth fetching; this also rejects the malformed
@@ -125,7 +129,7 @@ async function toThumbnail(source: Buffer): Promise<Buffer | null> {
  * Items are processed in order and the first occurrence of a given URL wins, so
  * a cart with three identical pots embeds the bytes once.
  */
-export async function buildProductThumbnails<T extends { image?: string }>(
+export async function buildProductThumbnails<T extends { image?: string; imageCandidates?: string[] }>(
   items: T[],
 ): Promise<ThumbnailedItems<T>> {
   const attachments: InlineImage[] = [];
@@ -135,16 +139,20 @@ export async function buildProductThumbnails<T extends { image?: string }>(
   let totalBytes = 0;
 
   for (const item of items) {
-    const url = usableRemoteUrl(item.image);
+    const candidateUrls = [...new Set(
+      [item.image, ...(Array.isArray(item.imageCandidates) ? item.imageCandidates : [])]
+        .map(usableRemoteUrl)
+        .filter(Boolean),
+    )];
 
-    if (!url) {
+    if (!candidateUrls.length) {
       // No usable image. Leave `image` empty so the template renders the row
       // without a thumbnail cell rather than a broken one.
       out.push({ ...item, image: "" });
       continue;
     }
 
-    const existing = byUrl.get(url);
+    const existing = candidateUrls.map((url) => byUrl.get(url)).find(Boolean);
     if (existing) {
       out.push({ ...item, image: existing });
       continue;
@@ -157,27 +165,38 @@ export async function buildProductThumbnails<T extends { image?: string }>(
       continue;
     }
 
-    try {
-      const source = await fetchSource(url);
-      const content = source ? await toThumbnail(source) : null;
-      if (!content) {
-        skipped += 1;
-        out.push({ ...item, image: "" });
-        continue;
+    let thumbnail = "";
+    for (const url of candidateUrls) {
+      const existing = byUrl.get(url);
+      if (existing) {
+        thumbnail = existing;
+        break;
       }
+      try {
+        const source = await fetchSource(url);
+        const content = source ? await toThumbnail(source) : null;
+        if (!content) continue;
 
-      const cid = `product-${attachments.length}`;
-      attachments.push({
-        cid,
-        content,
-        contentType: "image/jpeg",
-        filename: `${cid}.jpg`,
-      });
-      totalBytes += content.byteLength;
-      byUrl.set(url, `cid:${cid}`);
-      out.push({ ...item, image: `cid:${cid}` });
-    } catch {
-      // A dead catalogue host must not cost the customer their confirmation.
+        const cid = `product-${attachments.length}`;
+        attachments.push({
+          cid,
+          content,
+          contentType: "image/jpeg",
+          filename: `${cid}.jpg`,
+        });
+        totalBytes += content.byteLength;
+        thumbnail = `cid:${cid}`;
+        byUrl.set(url, thumbnail);
+        break;
+      } catch {
+        // Try the next catalogue image for this same product.
+      }
+    }
+
+    if (thumbnail) {
+      out.push({ ...item, image: thumbnail });
+    } else {
+      // A broken primary image can fall through to another product photo.
       skipped += 1;
       out.push({ ...item, image: "" });
     }

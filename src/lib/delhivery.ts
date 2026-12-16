@@ -29,10 +29,9 @@ function normalizeStatus(value: string): string {
     .replace(/\s+/g, "_");
 }
 
-function buildDelhiveryUrl(waybill: string, token?: string): string {
+function buildDelhiveryUrl(waybill: string): string {
   const url = new URL("https://track.delhivery.com/api/v1/packages/json/");
   url.searchParams.set("waybill", waybill);
-  if (token) url.searchParams.set("token", token);
   return url.toString();
 }
 
@@ -87,45 +86,38 @@ export async function fetchDelhiveryTrackingEvent(input: {
   if (!shouldQueryDelhivery(company, trackingNumber)) return null;
 
   const token = String(process.env.DELHIVERY_API_TOKEN || "").trim();
-  const endpoints = token
-    ? [buildDelhiveryUrl(trackingNumber, token), buildDelhiveryUrl(trackingNumber)]
-    : [buildDelhiveryUrl(trackingNumber)];
+  const endpoint = buildDelhiveryUrl(trackingNumber);
 
-  for (const endpoint of endpoints) {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 4500);
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 4500);
+  try {
+    const response = await fetch(endpoint, {
+      cache: "no-store",
+      headers: {
+        Accept: "application/json,text/plain,*/*",
+        "User-Agent": "SucculentSphere/1.0 (+https://succulentsphere.com)",
+        ...(token ? { Authorization: `Token ${token}` } : {}),
+      },
+      signal: controller.signal,
+    });
+
+    if (!response.ok) return null;
+
+    const raw = await response.text();
+    let payload: DelhiveryTrackingPayload | null = null;
     try {
-      const response = await fetch(endpoint, {
-        cache: "no-store",
-        headers: {
-          Accept: "application/json,text/plain,*/*",
-          "User-Agent": "SucculentSphere/1.0 (+https://succulentsphere.com)",
-        },
-        signal: controller.signal,
-      });
-
-      if (!response.ok) {
-        continue;
-      }
-
-      const raw = await response.text();
-      let payload: DelhiveryTrackingPayload | null = null;
-      try {
-        payload = raw ? (JSON.parse(raw) as DelhiveryTrackingPayload) : null;
-      } catch {
-        payload = null;
-      }
-      if (!payload) continue;
-
-      const status = extractShipmentStatus(payload);
-      const normalized = status ? normalizeDelhiveryEvent(status) : null;
-      if (normalized) return normalized;
+      payload = raw ? (JSON.parse(raw) as DelhiveryTrackingPayload) : null;
     } catch {
-      // ignore network/timeout errors
-    } finally {
-      clearTimeout(timer);
+      payload = null;
     }
-  }
+    if (!payload) return null;
 
-  return null;
+    const status = extractShipmentStatus(payload);
+    return status ? normalizeDelhiveryEvent(status) : null;
+  } catch {
+    // A carrier lookup failure should not prevent order lookup pages from loading.
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
 }

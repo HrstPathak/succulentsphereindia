@@ -10,7 +10,18 @@ export const metadata: Metadata = {
   },
 };
 
-export default function OrderTrackerPage() {
-  return <OrderTrackerClient />;
+type OrderTrackerPageProps = {
+  searchParams?:
+    | Promise<Record<string, string | string[] | undefined>>
+    | Record<string, string | string[] | undefined>;
+};
+
+export default async function OrderTrackerPage({ searchParams }: OrderTrackerPageProps) {
+  const params = await searchParams;
+  const value = params?.awb;
+  const candidate = String(Array.isArray(value) ? value[0] || "" : value || "").trim();
+  const initialAwb = /^[A-Za-z0-9-]{8,30}$/.test(candidate) ? candidate : "";
+
+  return <OrderTrackerClient initialAwb={initialAwb} />;
 }
 

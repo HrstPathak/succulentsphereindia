@@ -36,6 +36,67 @@ export type EmailMessage = {
 };
 export type EmailDelivery = { id: string | null; provider: "resend" | "gmail" };
 
+const INLINE_ICON_FILES = new Set([
+  "icon-card.png",
+  "icon-chat.png",
+  "icon-heart-white.png",
+  "icon-leaf.png",
+  "icon-leaf-white.png",
+  "icon-shield-white.png",
+  "icon-social-facebook.png",
+  "icon-social-instagram.png",
+  "icon-sprout.png",
+  "icon-truck-white.png",
+  "icon-truck.png",
+  "icon-user.png",
+]);
+const EMAIL_ASSET_ORIGIN = "https://real-darkseagreen-squirrel-92.hostingersite.com";
+const MAX_INLINE_ICON_BYTES = 64 * 1024;
+
+/** Embeds small brand icons so Outlook and other clients needn't fetch images. */
+async function inlineHostedIcons(message: EmailMessage): Promise<EmailMessage> {
+  const matches = [...message.html.matchAll(/https?:\/\/[^\s"'<>]+\/sites\/images\/email\/(icon-[a-z0-9-]+\.png)/gi)];
+  const files = [...new Set(matches.map((match) => match[1]).filter((file) => INLINE_ICON_FILES.has(file)))];
+  if (!files.length) return message;
+
+  const attachments = [...(message.inlineImages || [])];
+  const replacements = new Map<string, string>();
+  await Promise.all(
+    files.map(async (file) => {
+      const cid = `ss-${file.replace(/\.png$/i, "")}`;
+      const url = `${EMAIL_ASSET_ORIGIN}/sites/images/email/${file}`;
+      try {
+        const response = await fetch(url, {
+          cache: "force-cache",
+          signal: AbortSignal.timeout(3500),
+        });
+        if (!response.ok) return;
+        const declaredSize = Number(response.headers.get("content-length") || 0);
+        if (declaredSize > MAX_INLINE_ICON_BYTES) return;
+        const content = Buffer.from(await response.arrayBuffer());
+        if (!content.length || content.length > MAX_INLINE_ICON_BYTES) return;
+
+        attachments.push({
+          cid,
+          content,
+          contentType: "image/png",
+          filename: file,
+        });
+        replacements.set(file, `cid:${cid}`);
+      } catch {
+        // Keep the original hosted URL as a fallback if the asset host is down.
+      }
+    }),
+  );
+
+  if (!replacements.size) return message;
+  const html = message.html.replace(
+    /https?:\/\/[^\s"'<>]+\/sites\/images\/email\/(icon-[a-z0-9-]+\.png)/gi,
+    (url, file: string) => replacements.has(file) ? replacements.get(file)! : url,
+  );
+  return { ...message, html, inlineImages: attachments };
+}
+
 function gmailConfig() {
   const user = String(process.env.GMAIL_USER || "").trim();
   const appPassword = String(process.env.GMAIL_APP_PASSWORD || "").replace(
@@ -55,6 +116,7 @@ export function configuredEmailProvider(): "resend" | "gmail" | null {
 }
 
 export async function sendEmail(message: EmailMessage): Promise<EmailDelivery> {
+  message = await inlineHostedIcons(message);
   const resendKey = String(process.env.RESEND_API_KEY || "").trim();
   const resendFrom = String(process.env.ORDER_EMAIL_FROM || "").trim();
   if (resendKey && resendFrom) {
@@ -82,6 +144,7 @@ export async function sendEmail(message: EmailMessage): Promise<EmailDelivery> {
                 filename: image.filename,
                 content: image.content.toString("base64"),
                 content_type: image.contentType,
+                content_id: image.cid,
               })),
             }
           : {}),

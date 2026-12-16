@@ -127,6 +127,7 @@ const orderEmail = loadTypeScriptWithMocks(
     "@/lib/email-thumbnail": emailThumbnail,
     "@/lib/delhiveryTracking": {
       buildDelhiveryTrackingUrl: (n) => `https://track.delhivery.com/track/package/${n}`,
+      buildOrderTrackerUrl: (n) => `https://succulentsphere.com/order-tracker?awb=${encodeURIComponent(n)}`,
     },
     "@/lib/email-templates/orderStatus": loadTemplate("orderStatus.ts"),
     "@/lib/email-templates/orderConfirmation": loadTemplate("orderConfirmation.ts"),

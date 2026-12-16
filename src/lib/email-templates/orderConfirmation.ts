@@ -68,6 +68,7 @@ export type OrderConfirmationItem = {
   price?: string | number;
   image?: string;
   imageAlt?: string;
+  imageCandidates?: string[];
 };
 
 export type OrderConfirmationPaymentMode =
@@ -569,15 +570,15 @@ function itemRow(args: { item: OrderConfirmationItem }) {
   // photo down to nothing. Pinning the minimum means the title yields first,
   // which is the correct priority: a wrapped four-line name is still readable,
   // a collapsed thumbnail is not.
-  const thumb = usable
-    ? `<td width="64" valign="top" class="ss-thumb-cell" style="width:64px;min-width:64px;padding-right:16px">
+  const thumb = `<td width="64" valign="top" class="ss-thumb-cell" style="width:64px;min-width:64px;padding-right:16px">
                   <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="64" class="ss-thumb-box" style="width:64px"><tr>
                     <td width="64" height="64" align="center" valign="middle" bgcolor="${BRAND.cream}" style="width:64px;height:64px;background:${BRAND.cream};border:1px solid ${BRAND.hairline};border-radius:12px">
-                      <img src="${escapeHtml(usable)}" width="64" height="64" alt="" class="ss-thumb-img" style="display:block;width:64px;height:64px;max-width:100%;border:0;outline:none;text-decoration:none;border-radius:11px;object-fit:cover;object-position:center center" />
+                      ${usable
+                        ? `<img src="${escapeHtml(usable)}" width="64" height="64" alt="" class="ss-thumb-img" style="display:block;width:64px;height:64px;max-width:100%;border:0;outline:none;text-decoration:none;border-radius:11px;object-fit:cover;object-position:center center" />`
+                        : `<span style="display:block;text-align:center;font-family:Arial,sans-serif;font-size:28px;line-height:62px;color:${BRAND.panel}" aria-label="Plant image unavailable">&#127793;</span>`}
                     </td>
                   </tr></table>
-                </td>`
-    : "";
+                </td>`;
 
   return `<tr>
               <td valign="top" style="padding:14px 0;border-bottom:1px solid ${BRAND.hairline}">
