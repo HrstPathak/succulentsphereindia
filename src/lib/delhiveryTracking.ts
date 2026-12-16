@@ -69,7 +69,7 @@ export function buildOrderTrackerUrl(awb: unknown, siteOrigin?: string | null) {
 
   const url = new URL(
     "/order-tracker",
-    resolvePublicSiteOrigin(siteOrigin || process.env.NEXT_PUBLIC_SITE_URL),
+    resolvePublicSiteOrigin(siteOrigin || "https://succulentsphere.com"),
   );
   url.searchParams.set("awb", waybill);
   return url.toString();
