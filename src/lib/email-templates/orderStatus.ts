@@ -66,7 +66,6 @@ import {
   trustClaimsLine,
   PANEL_WIDTH,
 } from "./emailChrome";
-import { buildOrderTrackerUrl } from "../delhiveryTracking";
 
 export type OrderStatusEmailStatus =
   | "IN_TRANSIT"
@@ -230,7 +229,7 @@ export function buildOrderStatusEmail(input: OrderStatusEmailInput): OrderStatus
   // In-transit and out-for-delivery both point at the store's tracker; the
   // terminal states point back into the shop instead.
   const ctaUrl = copy.showsTracking
-    ? String(input.trackingUrl || (tracking ? buildOrderTrackerUrl(tracking) : shopUrl))
+    ? String(input.trackingUrl || (tracking ? `https://succulentsphere.com/order-tracker?awb=${encodeURIComponent(tracking)}` : shopUrl))
     : shopUrl;
 
   const showTracking = copy.showsTracking && Boolean(tracking);
@@ -297,7 +296,7 @@ function buildPlainText(input: OrderStatusEmailInput, copy: StatusCopy): string 
   const ctaUrl = copy.showsTracking
     ? String(
         input.trackingUrl ||
-          (tracking ? buildOrderTrackerUrl(tracking) : shopUrl),
+          (tracking ? `https://succulentsphere.com/order-tracker?awb=${encodeURIComponent(tracking)}` : shopUrl),
       )
     : shopUrl;
 
