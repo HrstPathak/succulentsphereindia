@@ -4,7 +4,7 @@ import { Redis } from "@upstash/redis";
 
 // TTL for caches
 export const CACHE_TTL_SECONDS = 60 * 60; // 1 hour
-export const REDIS_KEY = "meta:catalog:csv";
+export const REDIS_KEY = "meta:catalog:csv:v2";
 // Meta accepts up to 20 supplementary product images in one field.
 const MAX_ADDITIONAL_IMAGES = 20;
 // Long-lived TTL for the cached CSV itself: the hourly "warm" scheduler checks
@@ -52,11 +52,15 @@ async function ensureNativeRedis() {
   }
 }
 
-async function readRedisCsv() {
+function redisKeyForSite(siteUrl: string) {
+  return `${REDIS_KEY}:${encodeURIComponent(siteUrl)}`;
+}
+
+async function readRedisCsv(key = REDIS_KEY) {
   // Prefer native REDIS_URL if present
   try {
     if (await ensureNativeRedis()) {
-      const v = await nativeRedisClient.get(REDIS_KEY);
+      const v = await nativeRedisClient.get(key);
       return typeof v === "string" ? v : null;
     }
   } catch (_e) {
@@ -65,21 +69,21 @@ async function readRedisCsv() {
 
   if (!redisClient) return null;
   try {
-    const v = await redisClient.get(REDIS_KEY);
+    const v = await redisClient.get(key);
     return typeof v === "string" ? v : null;
   } catch (_e) {
     return null;
   }
 }
 
-async function writeRedisCsv(value: string) {
+async function writeRedisCsv(value: string, key = REDIS_KEY) {
   // Try native REDIS_URL first
   try {
     if (await ensureNativeRedis()) {
       try {
-        await nativeRedisClient.set(REDIS_KEY, value);
+        await nativeRedisClient.set(key, value);
         // Set TTL if supported via expire
-        await nativeRedisClient.expire(REDIS_KEY, FEED_CACHE_TTL_SECONDS);
+        await nativeRedisClient.expire(key, FEED_CACHE_TTL_SECONDS);
         return;
       } catch (_e) {
         // fallthrough to Upstash
@@ -91,7 +95,7 @@ async function writeRedisCsv(value: string) {
 
   if (!redisClient) return;
   try {
-    await redisClient.set(REDIS_KEY, value, { ex: FEED_CACHE_TTL_SECONDS });
+    await redisClient.set(key, value, { ex: FEED_CACHE_TTL_SECONDS });
   } catch (_e) {
     // ignore write failures
   }
@@ -205,9 +209,9 @@ export async function generateCsv(siteUrl: string) {
 }
 
 /** Try to get CSV from Redis or from a user-provided presigned upload URL (GET). */
-export async function getCachedCsv() {
+export async function getCachedCsv(siteUrl: string) {
   // Prefer Redis if available
-  const r = await readRedisCsv();
+  const r = await readRedisCsv(redisKeyForSite(siteUrl));
   if (r) return { source: "redis", csv: r };
 
   // No Redis value. If a presigned getter URL is provided, try fetching it.
@@ -228,8 +232,8 @@ export async function getCachedCsv() {
 }
 
 /** Write CSV to Redis and optionally upload to a presigned PUT URL if provided. */
-export async function writeCaches(csvText: string) {
-  await writeRedisCsv(csvText);
+export async function writeCaches(csvText: string, siteUrl: string) {
+  await writeRedisCsv(csvText, redisKeyForSite(siteUrl));
 
   // If a presigned upload URL is configured, PUT the CSV there so it becomes a durable static file.
   const presignedPut = String(process.env.META_CSV_PRESIGNED_PUT_URL || "").trim();
@@ -301,17 +305,17 @@ export async function generateAndCache(siteUrl: string) {
     // META_FEED_MAX_AGE_HOURS (default 23h).
     const generatedAt = await readGeneratedAt();
     if (generatedAt && Date.now() - generatedAt < FEED_MAX_AGE_MS) {
-      const cached = await getCachedCsv();
+      const cached = await getCachedCsv(siteUrl);
       if (cached) return { ok: true, csv: cached.csv, source: "cached_fresh" };
     }
     const csvText = await generateCsv(siteUrl);
-    await writeCaches(csvText);
+    await writeCaches(csvText, siteUrl);
     await writeGeneratedAt(Date.now());
     return { ok: true, csv: csvText, source: "generated" };
   } catch (e) {
     console.info("[metaFeed] generation failed:", String((e as Error)?.message || e));
     // Try to return any cached CSV
-    const cached = await getCachedCsv();
+    const cached = await getCachedCsv(siteUrl);
     if (cached) return { ok: true, csv: cached.csv, source: cached.source };
 
     // As last resort, build a small fallback from bundled mockProducts
@@ -355,7 +359,7 @@ export async function generateAndCache(siteUrl: string) {
       });
       const csvText = [[...columns].join(","), ...rows].join("\n");
       // Cache fallback
-      await writeCaches(csvText);
+      await writeCaches(csvText, siteUrl);
       return { ok: true, csv: csvText, source: "fallback_mock" };
     } catch (fallbackError) {
       console.info("[metaFeed] fallback failed:", String((fallbackError as Error)?.message || fallbackError));

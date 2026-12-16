@@ -12,7 +12,7 @@ let _cachedCsv: string | null = null;
 let _cachedAt = 0;
 let _cachedSiteUrl = "";
 const CACHE_TTL_SECONDS = 60 * 60; // 1 hour
-const REDIS_KEY = "meta:catalog:csv";
+const REDIS_KEY = "meta:catalog:csv:v2";
 // Meta accepts up to 20 supplementary product images in one field.
 const MAX_ADDITIONAL_IMAGES = 20;
 
