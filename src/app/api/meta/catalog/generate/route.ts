@@ -2,6 +2,7 @@ import { generateAndCache } from "@/lib/metaFeed";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
+export const maxDuration = 90;
 
 /**
  * POST /api/meta/catalog/generate

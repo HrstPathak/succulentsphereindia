@@ -15,12 +15,20 @@ const CACHE_TTL_SECONDS = 60 * 60; // 1 hour
 const REDIS_KEY = "meta:catalog:csv:v2";
 // Meta accepts up to 20 supplementary product images in one field.
 const MAX_ADDITIONAL_IMAGES = 20;
+const REDIS_REQUEST_TIMEOUT_MS = 5_000;
 
 let redisClient: Redis | null = null;
 try {
   const url = String(process.env.KV_REST_API_URL || "").trim();
   const token = String(process.env.KV_REST_API_TOKEN || "").trim();
-  if (url && token) redisClient = new Redis({ url, token });
+  if (url && token) {
+    redisClient = new Redis({
+      url,
+      token,
+      retry: { retries: 0 },
+      signal: () => AbortSignal.timeout(REDIS_REQUEST_TIMEOUT_MS),
+    });
+  }
 } catch {
   redisClient = null;
 }

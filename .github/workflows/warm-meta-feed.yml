@@ -20,9 +20,13 @@ jobs:
             exit 1
           fi
           echo "Calling generator endpoint: $GENERATE_ENDPOINT"
-          http_code=$(curl -s -o /tmp/response.txt -w '%{http_code}' -X POST "$GENERATE_ENDPOINT" -H "Authorization: Bearer $META_GENERATE_SECRET" -H "Content-Type: application/json" -d '{}')
+          http_code=$(curl --connect-timeout 10 --max-time 105 -sS -o /tmp/response.txt -w '%{http_code}' -X POST "$GENERATE_ENDPOINT" -H "Authorization: Bearer $META_GENERATE_SECRET" -H "Content-Type: application/json" -d '{}' || true)
           echo "Generator returned HTTP $http_code"
           cat /tmp/response.txt
+          if ! [[ "$http_code" =~ ^[0-9]{3}$ ]] || [ "$http_code" = "000" ]; then
+            echo "Generator request failed before an HTTP response was received" >&2
+            exit 1
+          fi
           if [ "$http_code" -ge 400 ]; then
             echo "Generator failed" >&2
             exit 1

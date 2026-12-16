@@ -11,6 +11,8 @@ const MAX_ADDITIONAL_IMAGES = 20;
 // GENERATED_AT_KEY instead of re-reading Firestore, so the CSV must outlive the
 // serving freshness window or every hourly run would still rebuild the feed.
 const FEED_CACHE_TTL_SECONDS = 7 * 24 * 60 * 60;
+const REDIS_REQUEST_TIMEOUT_MS = 5_000;
+const FIRESTORE_READ_TIMEOUT_MS = 20_000;
 // How old the generated feed may be before the scheduler regenerates it.
 // Meta catalog feeds do not need hourly rebuilds — a daily refresh is plenty.
 // Tunable via META_FEED_MAX_AGE_HOURS.
@@ -22,51 +24,23 @@ let redisClient: Redis | null = null;
 try {
   const url = String(process.env.KV_REST_API_URL || "").trim();
   const token = String(process.env.KV_REST_API_TOKEN || "").trim();
-  if (url && token) redisClient = new Redis({ url, token });
+  if (url && token) {
+    redisClient = new Redis({
+      url,
+      token,
+      retry: { retries: 0 },
+      signal: () => AbortSignal.timeout(REDIS_REQUEST_TIMEOUT_MS),
+    });
+  }
 } catch {
   redisClient = null;
-}
-
-// Support standard REDIS_URL (redis://) connection strings in addition to Upstash REST.
-let nativeRedisClient: any = null;
-let nativeRedisConnecting = false;
-
-async function ensureNativeRedis() {
-  const nativeUrl = String(process.env.REDIS_URL || "").trim();
-  if (!nativeUrl) return false;
-  try {
-    if (!nativeRedisClient && !nativeRedisConnecting) {
-      nativeRedisConnecting = true;
-      // Dynamically import to avoid requiring the dependency in environments that don't use it.
-      const { createClient } = await import("redis");
-      nativeRedisClient = createClient({ url: nativeUrl });
-      nativeRedisClient.on("error", () => {});
-      await nativeRedisClient.connect();
-      nativeRedisConnecting = false;
-    }
-    return !!nativeRedisClient;
-  } catch (_e) {
-    nativeRedisClient = null;
-    nativeRedisConnecting = false;
-    return false;
-  }
 }
 
 function redisKeyForSite(siteUrl: string) {
   return `${REDIS_KEY}:${encodeURIComponent(siteUrl)}`;
 }
 
-async function readRedisCsv(key = REDIS_KEY) {
-  // Prefer native REDIS_URL if present
-  try {
-    if (await ensureNativeRedis()) {
-      const v = await nativeRedisClient.get(key);
-      return typeof v === "string" ? v : null;
-    }
-  } catch (_e) {
-    // fallthrough to Upstash
-  }
-
+async function readRedisCsv(key: string) {
   if (!redisClient) return null;
   try {
     const v = await redisClient.get(key);
@@ -76,23 +50,7 @@ async function readRedisCsv(key = REDIS_KEY) {
   }
 }
 
-async function writeRedisCsv(value: string, key = REDIS_KEY) {
-  // Try native REDIS_URL first
-  try {
-    if (await ensureNativeRedis()) {
-      try {
-        await nativeRedisClient.set(key, value);
-        // Set TTL if supported via expire
-        await nativeRedisClient.expire(key, FEED_CACHE_TTL_SECONDS);
-        return;
-      } catch (_e) {
-        // fallthrough to Upstash
-      }
-    }
-  } catch (_e) {
-    // ignore
-  }
-
+async function writeRedisCsv(key: string, value: string) {
   if (!redisClient) return;
   try {
     await redisClient.set(key, value, { ex: FEED_CACHE_TTL_SECONDS });
@@ -149,7 +107,21 @@ function productImageUrls(product: Record<string, any>) {
 
 export async function fetchProductsForFeed(limit = 2000) {
   const db = getFirebaseDb();
-  const snapshot = await db.collection("products").limit(limit).get();
+  const startedAt = Date.now();
+  console.info(`[metaFeed] stage=firestore_read start limit=${limit}`);
+  let timeout: ReturnType<typeof setTimeout> | undefined;
+  const snapshot = await Promise.race([
+    db.collection("products").limit(limit).get(),
+    new Promise<never>((_, reject) => {
+      timeout = setTimeout(
+        () => reject(new Error(`Firestore product read exceeded ${FIRESTORE_READ_TIMEOUT_MS}ms`)),
+        FIRESTORE_READ_TIMEOUT_MS,
+      );
+    }),
+  ]).finally(() => {
+    if (timeout) clearTimeout(timeout);
+  });
+  console.info(`[metaFeed] stage=firestore_read done elapsed_ms=${Date.now() - startedAt} count=${snapshot.size}`);
   return snapshot.docs.map((doc) => ({ id: doc.id, ...(doc.data() || {}) }));
 }
 
@@ -218,7 +190,7 @@ export async function getCachedCsv(siteUrl: string) {
   const presignedGet = String(process.env.META_CSV_GET_URL || "").trim();
   if (presignedGet) {
     try {
-      const res = await fetch(presignedGet);
+      const res = await fetch(presignedGet, { signal: AbortSignal.timeout(8_000) });
       if (res.ok) {
         const text = await res.text();
         return { source: "remote", csv: text };
@@ -233,7 +205,7 @@ export async function getCachedCsv(siteUrl: string) {
 
 /** Write CSV to Redis and optionally upload to a presigned PUT URL if provided. */
 export async function writeCaches(csvText: string, siteUrl: string) {
-  await writeRedisCsv(csvText, redisKeyForSite(siteUrl));
+  await writeRedisCsv(redisKeyForSite(siteUrl), csvText);
 
   // If a presigned upload URL is configured, PUT the CSV there so it becomes a durable static file.
   const presignedPut = String(process.env.META_CSV_PRESIGNED_PUT_URL || "").trim();
@@ -243,6 +215,7 @@ export async function writeCaches(csvText: string, siteUrl: string) {
         method: "PUT",
         headers: { "Content-Type": "text/csv; charset=utf-8" },
         body: csvText,
+        signal: AbortSignal.timeout(8_000),
       });
     } catch (e) {
       console.info("[metaFeed] presigned PUT failed:", String((e as Error)?.message || e));
@@ -251,17 +224,6 @@ export async function writeCaches(csvText: string, siteUrl: string) {
 }
 
 async function readGeneratedAt(): Promise<number | null> {
-  try {
-    if ((await ensureNativeRedis()) && nativeRedisClient) {
-      const v = await nativeRedisClient.get(GENERATED_AT_KEY);
-      if (typeof v === "string" && v) {
-        const n = Number(v);
-        if (Number.isFinite(n)) return n;
-      }
-    }
-  } catch {
-    // fallthrough to Upstash
-  }
   if (!redisClient) return null;
   try {
     const v = await redisClient.get(GENERATED_AT_KEY);
@@ -274,19 +236,6 @@ async function readGeneratedAt(): Promise<number | null> {
 }
 
 async function writeGeneratedAt(at: number) {
-  try {
-    if ((await ensureNativeRedis()) && nativeRedisClient) {
-      try {
-        await nativeRedisClient.set(GENERATED_AT_KEY, String(at));
-        await nativeRedisClient.expire(GENERATED_AT_KEY, FEED_CACHE_TTL_SECONDS);
-        return;
-      } catch {
-        // fallthrough to Upstash
-      }
-    }
-  } catch {
-    // ignore
-  }
   if (!redisClient) return;
   try {
     await redisClient.set(GENERATED_AT_KEY, String(at), { ex: FEED_CACHE_TTL_SECONDS });
@@ -297,23 +246,44 @@ async function writeGeneratedAt(at: number) {
 
 /** Generate and write caches; fall back to mock CSV if generation fails */
 export async function generateAndCache(siteUrl: string) {
+  const generationStartedAt = Date.now();
+  console.info("[metaFeed] stage=generation start");
   try {
     // Skip the full-catalog regeneration while the feed is still fresh: the
     // hourly scheduler used to re-read the entire products collection on all
     // 24 daily runs (~2000 reads each), which alone could exhaust the
     // Firestore free-tier daily read quota. Regenerate at most once per
     // META_FEED_MAX_AGE_HOURS (default 23h).
+    let stageStartedAt = Date.now();
+    console.info("[metaFeed] stage=read_generated_at start");
     const generatedAt = await readGeneratedAt();
+    console.info(`[metaFeed] stage=read_generated_at done elapsed_ms=${Date.now() - stageStartedAt} found=${Boolean(generatedAt)}`);
     if (generatedAt && Date.now() - generatedAt < FEED_MAX_AGE_MS) {
+      stageStartedAt = Date.now();
+      console.info("[metaFeed] stage=read_cached_csv start");
       const cached = await getCachedCsv(siteUrl);
-      if (cached) return { ok: true, csv: cached.csv, source: "cached_fresh" };
+      console.info(`[metaFeed] stage=read_cached_csv done elapsed_ms=${Date.now() - stageStartedAt} found=${Boolean(cached)}`);
+      if (cached) {
+        console.info(`[metaFeed] stage=generation done elapsed_ms=${Date.now() - generationStartedAt} source=cached_fresh`);
+        return { ok: true, csv: cached.csv, source: "cached_fresh" };
+      }
     }
+    stageStartedAt = Date.now();
+    console.info("[metaFeed] stage=build_csv start");
     const csvText = await generateCsv(siteUrl);
+    console.info(`[metaFeed] stage=build_csv done elapsed_ms=${Date.now() - stageStartedAt} bytes=${Buffer.byteLength(csvText)}`);
+    stageStartedAt = Date.now();
+    console.info("[metaFeed] stage=write_csv_cache start");
     await writeCaches(csvText, siteUrl);
+    console.info(`[metaFeed] stage=write_csv_cache done elapsed_ms=${Date.now() - stageStartedAt}`);
+    stageStartedAt = Date.now();
+    console.info("[metaFeed] stage=write_generated_at start");
     await writeGeneratedAt(Date.now());
+    console.info(`[metaFeed] stage=write_generated_at done elapsed_ms=${Date.now() - stageStartedAt}`);
+    console.info(`[metaFeed] stage=generation done elapsed_ms=${Date.now() - generationStartedAt} source=generated`);
     return { ok: true, csv: csvText, source: "generated" };
   } catch (e) {
-    console.info("[metaFeed] generation failed:", String((e as Error)?.message || e));
+    console.info(`[metaFeed] stage=generation failed elapsed_ms=${Date.now() - generationStartedAt} error=${String((e as Error)?.message || e)}`);
     // Try to return any cached CSV
     const cached = await getCachedCsv(siteUrl);
     if (cached) return { ok: true, csv: cached.csv, source: cached.source };
