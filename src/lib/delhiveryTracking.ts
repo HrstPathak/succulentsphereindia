@@ -1,3 +1,5 @@
+import { resolvePublicSiteOrigin } from "./site-origin";
+
 export type DelhiveryStateName = { code: string; name: string };
 
 /**
@@ -58,6 +60,19 @@ export function buildDelhiveryTrackingUrl(awb: unknown) {
   return waybill
     ? `https://www.delhivery.com/track/package/${encodeURIComponent(waybill)}`
     : "";
+}
+
+/** Builds the store's delivery-tracking link with the AWB prefilled. */
+export function buildOrderTrackerUrl(awb: unknown, siteOrigin?: string | null) {
+  const waybill = String(awb || "").trim();
+  if (!waybill) return "";
+
+  const url = new URL(
+    "/order-tracker",
+    resolvePublicSiteOrigin(siteOrigin || process.env.NEXT_PUBLIC_SITE_URL),
+  );
+  url.searchParams.set("awb", waybill);
+  return url.toString();
 }
 
 /**
