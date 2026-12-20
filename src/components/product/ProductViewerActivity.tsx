@@ -17,12 +17,26 @@ function hashString(value: string): number {
   return hash >>> 0;
 }
 
+function getActivityBand(seed: number): { min: number; max: number } {
+  const tier = seed % 100;
+  if (tier < 40) return { min: 5, max: 7 };
+  if (tier < 83) return { min: 8, max: 17 };
+  if (tier < 97) return { min: 16, max: 30 };
+  // A small tail of products occasionally gets a higher-interest band.
+  return { min: 30, max: 35 };
+}
+
 export default function ProductViewerActivity({ productId, productHandle, outOfStock = false }: Props) {
   const productKey = String(productId || productHandle || "product");
   const pattern = useMemo(() => {
     const seed = hashString(productKey);
+    const band = getActivityBand(seed);
+    const initialSeed = hashString(`${productKey}:initial`);
     return {
-      initial: outOfStock ? seed % 3 : 8 + (seed % 11),
+      initial: outOfStock
+        ? initialSeed % 3
+        : band.min + (initialSeed % (band.max - band.min + 1)),
+      band,
       seed,
     };
   }, [outOfStock, productKey]);
@@ -52,11 +66,15 @@ export default function ProductViewerActivity({ productId, productHandle, outOfS
       } else {
         const direction = random() < 0.52 ? -1 : 1;
         const stepRoll = random();
-        const change = stepRoll < 0.62 ? 1 : stepRoll < 0.91 ? 2 : 3;
-        next = Math.min(26, Math.max(3, current + direction * change));
-        // Keep the count moving at the edges without reversing every product
-        // on the same fixed cadence.
-        if (next === current) next = current === 26 ? current - change : current + change;
+        const step = stepRoll < 0.68 ? 1 : stepRoll < 0.94 ? 2 : 3;
+        const change = Math.min(step, pattern.band.max - pattern.band.min);
+        next = Math.min(pattern.band.max, Math.max(pattern.band.min, current + direction * change));
+        // Keep counts moving inside each product's own activity band.
+        if (next === current) {
+          next = current === pattern.band.max
+            ? Math.max(pattern.band.min, current - change)
+            : Math.min(pattern.band.max, current + change);
+        }
       }
       viewersRef.current = next;
       setViewers(next);
