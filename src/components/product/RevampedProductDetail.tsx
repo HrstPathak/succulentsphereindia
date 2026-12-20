@@ -12,6 +12,7 @@ import PincodeServiceabilityCard from "@/components/shared/PincodeServiceability
 import { rememberRecentlyViewedProduct } from "@/lib/recentlyViewed";
 import ProductReviewsSection from "@/components/reviews/ProductReviewsSection";
 import PriceWithDiscount from "@/components/shared/PriceWithDiscount";
+import ProductViewerActivity from "@/components/product/ProductViewerActivity";
 
 type Props = { product: any };
 
@@ -237,6 +238,14 @@ export default function RevampedProductDetail({ product }: Props) {
                 badgePlacement="inline"
                 badgeVariant="off"
                 badgeClassName="uppercase tracking-[0.08em] !border-emerald-200/70 !bg-[linear-gradient(135deg,#176a4a,#2fbf7a)] shadow-[0_12px_24px_rgba(23,106,74,0.35)]"
+              />
+            </div>
+
+            <div className="mb-4">
+              <ProductViewerActivity
+                productId={product?.id}
+                productHandle={product?.handle}
+                outOfStock={isOutOfStock}
               />
             </div>
 

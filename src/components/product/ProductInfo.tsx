@@ -12,6 +12,7 @@ import { normalizeImageUrl, shouldBypassImageOptimization } from "@/lib/imageUrl
 import PincodeServiceabilityCard from "@/components/shared/PincodeServiceabilityCard";
 import ProductReviewsSection from "@/components/reviews/ProductReviewsSection";
 import PriceWithDiscount from "@/components/shared/PriceWithDiscount";
+import ProductViewerActivity from "@/components/product/ProductViewerActivity";
 
 function htmlToPlainText(value: string): string {
   return value
@@ -216,6 +217,13 @@ export default function ProductInfo({ product, tabsSlot }: { product: any; tabsS
             priceClassName="text-[var(--color-text)]"
             badgeVariant="off"
             badgeClassName="uppercase tracking-[0.08em] !border-emerald-200/70 !bg-[linear-gradient(135deg,#176a4a,#2fbf7a)] shadow-[0_12px_24px_rgba(23,106,74,0.35)]"
+          />
+        </div>
+        <div className="mb-4">
+          <ProductViewerActivity
+            productId={product?.id}
+            productHandle={product?.handle}
+            outOfStock={isOutOfStock}
           />
         </div>
         <div className="mt-3 rounded-2xl border border-amber-300/65 bg-[linear-gradient(135deg,rgba(255,248,235,0.95),rgba(255,238,214,0.92))] p-3.5 shadow-[0_12px_28px_rgba(185,120,32,0.16)] dark:border-amber-300/25 dark:bg-[linear-gradient(135deg,rgba(25,35,44,0.95),rgba(18,28,36,0.92))] dark:shadow-[0_12px_28px_rgba(0,0,0,0.45)]">
