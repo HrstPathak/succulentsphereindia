@@ -5,7 +5,6 @@ import { useEffect, useMemo, useRef, useState } from "react";
 type Props = {
   productId?: string | number;
   productHandle?: string;
-  productType?: string;
   outOfStock?: boolean;
 };
 
@@ -18,8 +17,7 @@ function hashString(value: string): number {
   return hash >>> 0;
 }
 
-function getActivityBand(seed: number, isCombo: boolean): { min: number; max: number } {
-  if (isCombo) return { min: 30, max: 35 };
+function getActivityBand(seed: number): { min: number; max: number } {
   const tier = seed % 100;
   if (tier < 40) return { min: 5, max: 7 };
   if (tier < 83) return { min: 8, max: 17 };
@@ -28,12 +26,11 @@ function getActivityBand(seed: number, isCombo: boolean): { min: number; max: nu
   return { min: 30, max: 35 };
 }
 
-export default function ProductViewerActivity({ productId, productHandle, productType, outOfStock = false }: Props) {
+export default function ProductViewerActivity({ productId, productHandle, outOfStock = false }: Props) {
   const productKey = String(productId || productHandle || "product");
-  const isCombo = String(productType || "").trim().toLowerCase().includes("combo");
   const pattern = useMemo(() => {
     const seed = hashString(productKey);
-    const band = getActivityBand(seed, isCombo);
+    const band = getActivityBand(seed);
     const initialSeed = hashString(`${productKey}:initial`);
     return {
       initial: outOfStock
@@ -42,7 +39,7 @@ export default function ProductViewerActivity({ productId, productHandle, produc
       band,
       seed,
     };
-  }, [isCombo, outOfStock, productKey]);
+  }, [outOfStock, productKey]);
   const [viewers, setViewers] = useState(pattern.initial);
   const viewersRef = useRef(pattern.initial);
 
