@@ -245,6 +245,7 @@ export default function RevampedProductDetail({ product }: Props) {
               <ProductViewerActivity
                 productId={product?.id}
                 productHandle={product?.handle}
+                productType={product?.productType || product?.type}
                 outOfStock={isOutOfStock}
               />
             </div>

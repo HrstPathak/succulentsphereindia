@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 type Props = {
   productId?: string | number;
   productHandle?: string;
+  productType?: string;
   outOfStock?: boolean;
 };
 
@@ -17,7 +18,8 @@ function hashString(value: string): number {
   return hash >>> 0;
 }
 
-function getActivityBand(seed: number): { min: number; max: number } {
+function getActivityBand(seed: number, isCombo: boolean): { min: number; max: number } {
+  if (isCombo) return { min: 30, max: 35 };
   const tier = seed % 100;
   if (tier < 40) return { min: 5, max: 7 };
   if (tier < 83) return { min: 8, max: 17 };
@@ -26,11 +28,12 @@ function getActivityBand(seed: number): { min: number; max: number } {
   return { min: 30, max: 35 };
 }
 
-export default function ProductViewerActivity({ productId, productHandle, outOfStock = false }: Props) {
+export default function ProductViewerActivity({ productId, productHandle, productType, outOfStock = false }: Props) {
   const productKey = String(productId || productHandle || "product");
+  const isCombo = String(productType || "").trim().toLowerCase().includes("combo");
   const pattern = useMemo(() => {
     const seed = hashString(productKey);
-    const band = getActivityBand(seed);
+    const band = getActivityBand(seed, isCombo);
     const initialSeed = hashString(`${productKey}:initial`);
     return {
       initial: outOfStock
@@ -39,22 +42,15 @@ export default function ProductViewerActivity({ productId, productHandle, outOfS
       band,
       seed,
     };
-  }, [outOfStock, productKey]);
+  }, [isCombo, outOfStock, productKey]);
   const [viewers, setViewers] = useState(pattern.initial);
   const viewersRef = useRef(pattern.initial);
 
   useEffect(() => {
     viewersRef.current = pattern.initial;
     setViewers(pattern.initial);
-    // Mix a fresh visit seed with the product key so products and visits get
-    // distinct update sequences instead of moving through one shared pattern.
-    let randomState = (pattern.seed ^ Math.floor(Math.random() * 0xffffffff)) >>> 0;
-    if (randomState === 0) randomState = 0x6d2b79f5;
-    const random = () => {
-      randomState = (Math.imul(randomState, 1664525) + 1013904223) >>> 0;
-      return randomState / 0x1_0000_0000;
-    };
-
+    // Draw fresh values on each tick so products do not share a seeded cycle.
+    const random = () => Math.random();
     let timeout: ReturnType<typeof setTimeout>;
     const update = () => {
       const current = viewersRef.current;

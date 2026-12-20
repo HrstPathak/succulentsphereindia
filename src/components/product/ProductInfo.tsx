@@ -223,6 +223,7 @@ export default function ProductInfo({ product, tabsSlot }: { product: any; tabsS
           <ProductViewerActivity
             productId={product?.id}
             productHandle={product?.handle}
+            productType={product?.productType || product?.type}
             outOfStock={isOutOfStock}
           />
         </div>
