@@ -54,34 +54,17 @@ const emailSender = {
   },
 };
 
-/**
- * Stands in for the real thumbnail pipeline.
- *
- * It reproduces the one behaviour the confirmation email depends on — rewriting
- * a remote image URL into a `cid:` reference and attaching bytes under that cid
- * — without touching the network or sharp. The bytes are a stub; the contract
- * (item.image becomes cid:N, attachment N carries that cid) is what matters.
- */
+/** Stands in for public product-image URL preparation. */
 const emailThumbnail = {
-  buildProductThumbnails: async (items) => {
-    const attachments = [];
-    const byUrl = new Map();
-    const out = items.map((item) => {
-      const url = String((item && item.image) || "").trim();
-      if (!/^https?:\/\//i.test(url)) return { ...item, image: "" };
-      if (byUrl.has(url)) return { ...item, image: byUrl.get(url) };
-      const cid = `product-${attachments.length}`;
-      attachments.push({
-        cid,
-        content: Buffer.from([0xff, 0xd8, 0xff, 0xd9]),
-        contentType: "image/jpeg",
-        filename: `${cid}.jpg`,
-      });
-      byUrl.set(url, `cid:${cid}`);
-      return { ...item, image: `cid:${cid}` };
-    });
-    return { items: out, attachments, skipped: 0 };
-  },
+  buildProductImageUrls: (items) => ({
+    items: items.map((item) => ({
+      ...item,
+      image: /^https?:\/\//i.test(String(item?.image || "").trim())
+        ? String(item.image).trim()
+        : "",
+    })),
+    skipped: 0,
+  }),
 };
 
 const firebaseAdmin = {
@@ -293,28 +276,13 @@ async function testCodConfirmationStatesTheSplit() {
   assert.match(message.text, /Paid now:\s*₹100\.00/);
   assert.match(message.text, /Due on delivery:\s*₹624\.00/);
 
-  // The plant photo has to survive the whole journey as an inline MIME part.
-  // A cid: reference with no matching attachment is worse than no image at
-  // all: the reader sees a broken-image box they cannot click through.
-  assert.equal(
-    (message.inlineImages || []).length,
-    1,
-    "the product photo must be attached inline",
-  );
-  assert.equal(message.inlineImages[0].cid, "product-0");
-  assert.equal(message.inlineImages[0].contentType, "image/jpeg");
+  // The plant photo stays hosted and is not added to the MIME attachments.
   assert.ok(
-    message.inlineImages[0].content.length > 0,
-    "the inline image must carry bytes",
+    message.html.includes('src="https://cdn.example.com/products/moonstone.jpg"'),
+    "the item row must use its public image URL",
   );
-  assert.ok(
-    message.html.includes('src="cid:product-0"'),
-    "the item row must reference the attached image by cid",
-  );
-  assert.ok(
-    !/src="https?:\/\/[^"]*moonstone\.jpg"/.test(message.html),
-    "the remote URL must be replaced, not merely supplemented",
-  );
+  assert.ok(!message.inlineImages?.length, "product photos must not be MIME attachments");
+  assert.equal(message.embedHostedIcons, false, "brand icons must remain hosted URLs too");
 
   // The admin copy tells the packer the same figure the agent will collect.
   // ADMIN_EMAILS drives that send, so it is set for the duration of this case

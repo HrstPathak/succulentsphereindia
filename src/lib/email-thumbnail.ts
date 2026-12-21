@@ -3,26 +3,11 @@ import { normalizeImageUrl } from "@/lib/imageUrl";
 import { MEDIA_BASE_URL } from "@/lib/media";
 
 /**
- * Product thumbnails for the order confirmation email, as MIME inline parts.
+ * Small product thumbnails for checkout reminder emails.
  *
- * Why not just point <img> at the catalogue URL: Gmail blocks remote images by
- * default and shows a grey placeholder until the reader clicks "Display
- * images". The confirmation is the email most likely to be filed unread, so a
- * thumbnail that only appears for people who have already decided to open it
- * is worth very little. Embedding the bytes as Content-ID attachments sidesteps
- * the proxy entirely — the image is part of the message, so it renders
- * immediately, in Gmail and Outlook alike.
- *
- * The catalogue images are also far too heavy for the job. The Bunny Ear
- * product shot is an 819 KB PNG; a 64px thumbnail of it should be a few KB.
- * Re-encoding at 128px (2x of the 64px cell, so it stays sharp on a retina
- * phone) turns that into roughly 6 KB, which is the difference between an
- * email that loads instantly and one that stalls behind an 800 KB fetch per
- * line item.
- *
- * Everything here is best-effort. A thumbnail is a nicety; a confirmation that
- * fails to send because one product image 404s is a lost order notification, so
- * any failure drops that one image and carries on.
+ * These few CID images stay visible when a recipient disables remote images.
+ * Gmail may show CID image parts in the attachment tray, so order confirmations
+ * use hosted image URLs instead.
  */
 
 /** Displayed size of the thumbnail cell in the template. */
@@ -45,13 +30,13 @@ const FETCH_TIMEOUT_MS = 6000;
 const MAX_SOURCE_BYTES = 8 * 1024 * 1024;
 
 /**
- * Keep room for a full catalogue test email. The byte budget below remains the
- * independent protection against an unexpectedly large MIME message.
+ * Thumbnail attachments are used by small reminder emails. Keep their payload
+ * bounded; order confirmations use hosted product URLs instead of MIME parts.
  */
-const MAX_THUMBS = 200;
+const MAX_THUMBS = 8;
 
-/** 8 MiB of JPEGs stays under Gmail's message limit after MIME/base64 encoding. */
-const MAX_TOTAL_BYTES = 8 * 1024 * 1024;
+/** Keeps the reminder email's embedded thumbnails small. */
+const MAX_TOTAL_BYTES = 900 * 1024;
 
 export type InlineImage = {
   /** The `cid:` name referenced from the HTML, without the `cid:` prefix. */
@@ -69,6 +54,13 @@ export type ThumbnailedItems<T extends { image?: string; imageCandidates?: strin
   skipped: number;
 };
 
+export type ProductImageItems<T extends { image?: string; imageCandidates?: string[] }> = {
+  /** Product items retaining public HTTPS image URLs for email HTML. */
+  items: T[];
+  /** Rows without a usable public image URL. */
+  skipped: number;
+};
+
 function usableRemoteUrl(value: unknown): string {
   let url = normalizeImageUrl(value, "").trim();
   if (url.startsWith("/sites/images/")) {
@@ -83,6 +75,23 @@ function usableRemoteUrl(value: unknown): string {
   } catch {
     return "";
   }
+}
+
+/** Keeps product photos as public URLs instead of adding one MIME part per row. */
+export function buildProductImageUrls<T extends { image?: string; imageCandidates?: string[] }>(
+  items: T[],
+): ProductImageItems<T> {
+  let skipped = 0;
+  const prepared = items.map((item) => {
+    const image = [...new Set(
+      [item.image, ...(Array.isArray(item.imageCandidates) ? item.imageCandidates : [])]
+        .map(usableRemoteUrl)
+        .filter(Boolean),
+    )][0] || "";
+    if (!image) skipped += 1;
+    return { ...item, image };
+  });
+  return { items: prepared, skipped };
 }
 
 
@@ -122,8 +131,7 @@ async function toThumbnail(source: Buffer): Promise<Buffer | null> {
 }
 
 /**
- * Replaces remote image URLs on `items` with `cid:` references, returning the
- * attachments to send alongside them.
+ * Replaces remote image URLs with `cid:` references for reminder emails.
  *
  * Items are processed in order and the first occurrence of a given URL wins, so
  * a cart with three identical pots embeds the bytes once.
