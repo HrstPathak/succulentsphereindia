@@ -10,7 +10,7 @@ import AdminWhatsAppMessage from "@/components/admin/AdminWhatsAppMessage";
 import { getOrderGrandTotal, getOrderPaymentSummary } from "@/lib/orderAmounts";
 import { normalizeImageUrl } from "@/lib/imageUrl";
 
-type Props = { params: { id?: string; order?: string } };
+type Props = { params: Promise<{ id?: string; order?: string }> };
 
 export default async function Page({ params }: Props) {
   const session = await getAdminSession();
@@ -23,7 +23,7 @@ export default async function Page({ params }: Props) {
   // Return 404 if authenticated but not an admin
   if (!session.isAdmin) notFound();
   
-  const resolvedParams = await Promise.resolve(params as Props['params']);
+  const resolvedParams = await params;
   const id = String(resolvedParams?.id ?? resolvedParams?.order ?? "").trim();
   if (!id) return <div className="p-6">Order id required.</div>;
   const db = getFirebaseDb();

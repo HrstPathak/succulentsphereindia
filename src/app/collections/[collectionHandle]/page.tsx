@@ -118,8 +118,8 @@ export async function generateMetadata({
   params,
   searchParams,
 }: {
-  params: Promise<{ collectionHandle?: string }> | { collectionHandle?: string };
-  searchParams?: Promise<ListingSearchParams> | ListingSearchParams;
+  params: Promise<{ collectionHandle?: string }>;
+  searchParams?: Promise<ListingSearchParams>;
 }): Promise<Metadata> {
   const resolvedParams = await Promise.resolve(params);
   const collectionHandle = resolvedParams?.collectionHandle || "";
@@ -153,8 +153,8 @@ export default async function CollectionPage({
   params,
   searchParams,
 }: {
-  params: Promise<{ collectionHandle?: string }> | { collectionHandle?: string };
-  searchParams?: Promise<ListingSearchParams> | ListingSearchParams;
+  params: Promise<{ collectionHandle?: string }>;
+  searchParams?: Promise<ListingSearchParams>;
 }) {
   const resolvedParams = await Promise.resolve(params);
   const resolvedSearch = await Promise.resolve(searchParams || {});

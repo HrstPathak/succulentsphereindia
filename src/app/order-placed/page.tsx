@@ -25,7 +25,7 @@ export const metadata: Metadata = {
 export default async function OrderPlacedPage({
   searchParams,
 }: {
-  searchParams: Params | Promise<Params>;
+  searchParams: Promise<Params>;
 }) {
   const resolvedParams = await Promise.resolve(searchParams);
   const orderId = resolvedParams.orderId || "-";
