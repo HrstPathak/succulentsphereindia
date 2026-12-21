@@ -45,14 +45,13 @@ const FETCH_TIMEOUT_MS = 6000;
 const MAX_SOURCE_BYTES = 8 * 1024 * 1024;
 
 /**
- * How many thumbnails to embed. Each one is base64 in the MIME body, so this is
- * really a guard on total message size. A cart with 30 plants is a wholesale
- * order that should be quoted, not emailed line-by-line.
+ * Keep room for a full catalogue test email. The byte budget below remains the
+ * independent protection against an unexpectedly large MIME message.
  */
-const MAX_THUMBS = 8;
+const MAX_THUMBS = 200;
 
-/** Keeps the whole set from dominating the message. */
-const MAX_TOTAL_BYTES = 900 * 1024;
+/** 8 MiB of JPEGs stays under Gmail's message limit after MIME/base64 encoding. */
+const MAX_TOTAL_BYTES = 8 * 1024 * 1024;
 
 export type InlineImage = {
   /** The `cid:` name referenced from the HTML, without the `cid:` prefix. */
@@ -176,6 +175,7 @@ export async function buildProductThumbnails<T extends { image?: string; imageCa
         const source = await fetchSource(url);
         const content = source ? await toThumbnail(source) : null;
         if (!content) continue;
+        if (totalBytes + content.byteLength > MAX_TOTAL_BYTES) continue;
 
         const cid = `product-${attachments.length}`;
         attachments.push({

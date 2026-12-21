@@ -13,6 +13,7 @@
  * Usage:
  *   npm run order:confirmation:send-test -- --to=you@example.com
  *   npm run order:confirmation:send-test -- --to=you@example.com --fixture=prepaid
+ *   npm run order:confirmation:send-test -- --to=you@example.com --fixture=all_products
  *   npm run order:confirmation:send-test -- --to=you@example.com --admin
  *   npm run order:confirmation:send-test -- --to=you@example.com --dry-run
  *
@@ -72,6 +73,36 @@ const fixtureName = arg("fixture", "cod_deposit").trim();
  * the dedupe-by-URL path gets a live run too.
  */
 const IMG = {
+  echeveriaElegans:
+    "https://real-darkseagreen-squirrel-92.hostingersite.com/products/echeveria-elegans/1-Echeveria_Elegans_in_white_polt.jpg",
+  haworthia:
+    "https://real-darkseagreen-squirrel-92.hostingersite.com/products/haworthia-attenuata/2-Haworthia_attenuata_Close_up.png",
+  zebraHaworthia:
+    "https://real-darkseagreen-squirrel-92.hostingersite.com/products/haworthia-attenuata/1-Haworthia_attenuata.png",
+  vishnuKamal:
+    "https://real-darkseagreen-squirrel-92.hostingersite.com/products/vishnu-kamal/1-Vishnu_kamal.jpg",
+  pearls:
+    "https://real-darkseagreen-squirrel-92.hostingersite.com/products/string-of-pearls/1-String_of_Pearls.jpg",
+  burrosTail:
+    "https://real-darkseagreen-squirrel-92.hostingersite.com/products/burros-tail/1-Burro_s_Tail.png",
+  hensAndChicks:
+    "https://real-darkseagreen-squirrel-92.hostingersite.com/products/hens-and-chicks/1-hens_and_chicks_succulent.png",
+  blueBird:
+    "https://real-darkseagreen-squirrel-92.hostingersite.com/products/echeveria-blue-bird-plant/1-Echeveria_Blue_Bird_Plant_Angle_View.webp",
+  lilacina:
+    "https://real-darkseagreen-squirrel-92.hostingersite.com/products/echeveria-lilacina/1-61633645-3c62-4f54-9ab8-dc8b064d3097-ezremove.png",
+  romeo:
+    "https://real-darkseagreen-squirrel-92.hostingersite.com/products/echeveria-agavoides-romeo/1-Echeveria_Agavoides_Romeo_Succulent.png",
+  aeonium:
+    "https://real-darkseagreen-squirrel-92.hostingersite.com/products/aeonium-kiwi-tricolor-rosette-succulent/1-Aeonium_Kiwi_Tricolor_Rosette_Succulent.jpg",
+  campfire:
+    "https://real-darkseagreen-squirrel-92.hostingersite.com/products/crassula-campfire-succulent-plant-red-green-color-changing/1-Campfire_plant.jpg",
+  bananas:
+    "https://real-darkseagreen-squirrel-92.hostingersite.com/products/senecio-radicans-glauca/1-Senecio_Radicans_Glauca_Angle_view.png",
+  sedum:
+    "https://real-darkseagreen-squirrel-92.hostingersite.com/products/sedum-green-mini/1-Sedum_Green_Mini.png",
+  mammillaria:
+    "https://real-darkseagreen-squirrel-92.hostingersite.com/products/mammillaria-cactus/1-Haworthiopsis_attenuata.jpg",
   pinkMoonstone:
     "https://real-darkseagreen-squirrel-92.hostingersite.com/products/pink-moonstone-pachyphytum-oviferum-pearl-pink-egg-leaf-succulent/1-Gemini_Generated_Image_5act835act835act.png",
   whiteMoonstone:
@@ -170,9 +201,46 @@ const FIXTURES = {
       walletAmountUsed: 237,
     }),
   },
+  fifteen_products: {
+    label: "15 distinct plants with 15 real catalogue photos",
+    build: (recipient) => {
+      const products = [
+        ["Echeveria Elegans", IMG.echeveriaElegans, 249],
+        ["Haworthia Attenuata", IMG.haworthia, 229],
+        ["Zebra Haworthia", IMG.zebraHaworthia, 249],
+        ["Vishnu Kamal", IMG.vishnuKamal, 299],
+        ["String Of Pearls", IMG.pearls, 349],
+        ["Burro's Tail", IMG.burrosTail, 329],
+        ["Hens And Chicks", IMG.hensAndChicks, 199],
+        ["Echeveria Blue Bird", IMG.blueBird, 329],
+        ["Echeveria Lilacina", IMG.lilacina, 349],
+        ["Echeveria Agavoides Romeo", IMG.romeo, 449],
+        ["Aeonium Kiwi Tricolor", IMG.aeonium, 299],
+        ["Crassula Campfire", IMG.campfire, 249],
+        ["String Of Bananas", IMG.bananas, 329],
+        ["Sedum Green Mini", IMG.sedum, 199],
+        ["Mammillaria Pincushion Cactus", IMG.mammillaria, 249],
+      ];
+      return {
+        orderNumber: 1018,
+        customerName: "Succulent Sphere Email Image Test",
+        customerEmail: recipient,
+        phone: "9778398376",
+        address: "Email delivery test; no shipment",
+        city: "Bhimtal",
+        state: "Uttarakhand",
+        pincode: "263136",
+        items: products.map(([title, image, price]) => ({ title, image, quantity: 1, price })),
+        total: products.reduce((sum, [, , price]) => sum + price, 0),
+        paymentMode: "prepaid",
+      };
+    },
+  },
 };
 
-const fixture = FIXTURES[fixtureName];
+const fixture = fixtureName === "all_products"
+  ? { label: "Every product currently in the live Firestore catalogue" }
+  : FIXTURES[fixtureName];
 if (!fixture) {
   console.error(`--fixture must be one of: ${Object.keys(FIXTURES).join(", ")}`);
   process.exit(2);
@@ -239,7 +307,11 @@ const orderEmail = loadTypeScriptWithMocks(
     // the actual fetch, resize and cid-rewrite against live catalogue images.
     "@/lib/email-thumbnail": loadTypeScriptWithMocks(
       path.join(process.cwd(), "src", "lib", "email-thumbnail.ts"),
-      { "server-only": {} },
+      {
+        "server-only": {},
+        "@/lib/imageUrl": { normalizeImageUrl: (value, fallback) => String(value || fallback || "") },
+        "@/lib/media": { MEDIA_BASE_URL: "https://cdn.example.com" },
+      },
     ),
     "@/lib/delhiveryTracking": {
       buildDelhiveryTrackingUrl: (n) => `https://www.delhivery.com/track/package/${n}`,
@@ -249,17 +321,70 @@ const orderEmail = loadTypeScriptWithMocks(
   },
 );
 
-const order = fixture.build(to || "dry-run@example.com");
-
-// A unique order id per run. The idempotency key is
-// `order-confirmation-${orderId}`, so reusing a fixed id would let the
-// provider's de-duplication swallow the second and every later test send, and
-// the script would report success while delivering nothing. A per-run id
-// cannot collide with a real order, so nothing is suppressed in practice and
-// nothing is written back, because the Firestore stub above is inert.
-order.orderId = `confirmation-send-test-${Date.now()}`;
+async function buildAllProductsOrder(recipient) {
+  const { cert, getApps, initializeApp } = require("firebase-admin/app");
+  const { getFirestore } = require("firebase-admin/firestore");
+  const ownsApp = getApps().length === 0;
+  const app = ownsApp
+    ? initializeApp({
+        credential: cert({
+          projectId: process.env.FIREBASE_PROJECT_ID,
+          clientEmail: process.env.FIREBASE_CLIENT_EMAIL,
+          privateKey: String(process.env.FIREBASE_PRIVATE_KEY || "").replace(/\\n/g, "\n"),
+        }),
+      })
+    : getApps()[0];
+  try {
+    const snapshot = await getFirestore(app).collection("products").get();
+    const products = snapshot.docs.map((doc) => ({ id: doc.id, ...doc.data() }));
+    if (!products.length) throw new Error("The live product catalogue is empty.");
+    const items = products.map((product) => {
+      const images = Array.isArray(product.images) ? product.images : [];
+      const imageCandidates = images
+        .map((image) => typeof image === "string" ? image : image?.url)
+        .filter((url) => typeof url === "string" && url.trim());
+      const primaryImage = typeof product.image === "string"
+        ? product.image
+        : product.image?.url || "";
+      const priceValue = typeof product.price === "object"
+        ? product.price?.amount
+        : product.price;
+      return {
+        title: String(product.title || product.handle || product.id),
+        quantity: 1,
+        price: Number(priceValue) || 0,
+        image: primaryImage,
+        imageAlt: String(product.imageAlt || product.title || "Succulent product"),
+        imageCandidates: [...new Set([primaryImage, ...imageCandidates].filter(Boolean))],
+      };
+    });
+    console.log(`  loaded ${items.length} products from Firestore`);
+    return {
+      orderNumber: 1148,
+      customerName: "Succulent Sphere Full Catalogue Email Test",
+      customerEmail: recipient,
+      phone: "",
+      address: "Catalogue email test; no shipment",
+      city: "Bhimtal",
+      state: "Uttarakhand",
+      pincode: "263136",
+      items,
+      total: items.reduce((sum, item) => sum + item.price, 0),
+      paymentMode: "prepaid",
+    };
+  } finally {
+    if (ownsApp) await app.delete();
+  }
+}
 
 (async () => {
+  const recipient = to || "dry-run@example.com";
+  const order = fixtureName === "all_products"
+    ? await buildAllProductsOrder(recipient)
+    : fixture.build(recipient);
+  // A unique order id per run keeps provider idempotency from suppressing a
+  // repeat test. Firestore writes are stubbed, so no real order is changed.
+  order.orderId = `confirmation-send-test-${Date.now()}`;
   console.log(
     `${dryRun ? "DRY RUN" : "sending"} fixture "${fixtureName}" via ${
       emailSender.configuredEmailProvider() || "none"
@@ -271,7 +396,11 @@ order.orderId = `confirmation-send-test-${Date.now()}`;
     const { buildOrderConfirmationEmail } = loadTemplate("orderConfirmation.ts");
     const { buildProductThumbnails } = loadTypeScriptWithMocks(
       path.join(process.cwd(), "src", "lib", "email-thumbnail.ts"),
-      { "server-only": {} },
+      {
+        "server-only": {},
+        "@/lib/imageUrl": { normalizeImageUrl: (value, fallback) => String(value || fallback || "") },
+        "@/lib/media": { MEDIA_BASE_URL: "https://cdn.example.com" },
+      },
     );
     // Dry run still runs the real thumbnail pipeline, so it reports the true
     // payload size the send would produce rather than a guess.
@@ -284,14 +413,13 @@ order.orderId = `confirmation-send-test-${Date.now()}`;
         `${String(email.text.length)}B text  "${email.subject}"`,
     );
     console.log(`  preheader: ${email.preheader}`);
+    const missing = thumbnailed.items.filter((item) => !item.image).map((item) => item.title);
+    if (missing.length) console.log(`  missing thumbnails: ${missing.join("; ")}`);
     console.log(
       `  thumbnails: ${thumbnailed.attachments.length} embedded, ` +
         `${(bytes / 1024).toFixed(1)}KB total, ${thumbnailed.skipped} skipped, ` +
         `${Date.now() - t0}ms`,
     );
-    for (const a of thumbnailed.attachments) {
-      console.log(`    cid:${a.cid}  ${(a.content.length / 1024).toFixed(1)}KB  ${a.contentType}`);
-    }
     return;
   }
 
