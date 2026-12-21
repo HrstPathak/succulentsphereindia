@@ -66,7 +66,7 @@ function serveOnly(match) {
   };
 }
 
-const { buildProductThumbnails } = loadTypeScript(
+const { buildProductImageUrls, buildProductThumbnails } = loadTypeScript(
   path.join(process.cwd(), "src", "lib", "email-thumbnail.ts"),
   {
     "server-only": {},
@@ -193,32 +193,27 @@ test("items with no image at all are left alone and cost no fetch", async () => 
   assert.equal(items[0].image, "");
 });
 
-test("all 15 product images remain embedded in a large order", async () => {
+test("the small reminder pipeline can embed 8 images within its limit", async () => {
   serveOnly("p");
-  const items = Array.from({ length: 15 }, (_, i) => ({
-    title: `P${i}`,
-    image: `https://cdn.example.com/p${i}.png`,
-  }));
-  const { items: prepared, attachments, skipped } = await buildProductThumbnails(items);
-  assert.equal(attachments.length, 15, "every distinct plant should be embedded");
-  assert.equal(skipped, 0, "15 products must fit within the email image budget");
-  assert.equal(prepared.length, 15, "all order rows must be preserved");
-  assert.deepEqual(
-    prepared.map((item) => item.image),
-    attachments.map((attachment) => `cid:${attachment.cid}`),
-    "each row must reference its matching embedded image",
-  );
-});
-
-test("the safety cap still bounds orders above a full 148-product catalogue", async () => {
-  serveOnly("p");
-  const items = Array.from({ length: 205 }, (_, i) => ({
+  const items = Array.from({ length: 14 }, (_, i) => ({
     title: `P${i}`,
     image: `https://cdn.example.com/p${i}.png`,
   }));
   const { attachments, skipped } = await buildProductThumbnails(items);
-  assert.equal(attachments.length, 200, "the safety cap allows a full catalogue test");
-  assert.equal(skipped, 5, "rows over the safety cap are reported as skipped");
+  assert.equal(attachments.length, 8, "reminder images stay capped at 8");
+  assert.equal(skipped, 6, "overflow rows are reported as skipped");
+});
+
+test("148 product rows use hosted images without creating MIME attachments", () => {
+  const items = Array.from({ length: 148 }, (_, i) => ({
+    title: `P${i}`,
+    image: `https://cdn.example.com/p${i}.jpg`,
+  }));
+  const { items: prepared, skipped } = buildProductImageUrls(items);
+  assert.equal(prepared.length, 148, "every catalogue product must remain in the email");
+  assert.equal(skipped, 0, "every product must retain a usable hosted image URL");
+  assert.equal(prepared[147].image, "https://cdn.example.com/p147.jpg");
+  assert.ok(prepared.every((item) => /^https:\/\//.test(item.image)));
 });
 
 (async () => {
