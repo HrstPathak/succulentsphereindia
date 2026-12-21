@@ -394,7 +394,7 @@ async function buildAllProductsOrder(recipient) {
 
   if (dryRun) {
     const { buildOrderConfirmationEmail } = loadTemplate("orderConfirmation.ts");
-    const { buildProductThumbnails } = loadTypeScriptWithMocks(
+    const { buildProductImageUrls } = loadTypeScriptWithMocks(
       path.join(process.cwd(), "src", "lib", "email-thumbnail.ts"),
       {
         "server-only": {},
@@ -402,22 +402,20 @@ async function buildAllProductsOrder(recipient) {
         "@/lib/media": { MEDIA_BASE_URL: "https://cdn.example.com" },
       },
     );
-    // Dry run still runs the real thumbnail pipeline, so it reports the true
-    // payload size the send would produce rather than a guess.
+    // Dry run runs the same URL preparation as the real confirmation sender.
     const t0 = Date.now();
-    const thumbnailed = await buildProductThumbnails(order.items || []);
-    const email = buildOrderConfirmationEmail({ ...order, items: thumbnailed.items });
-    const bytes = thumbnailed.attachments.reduce((n, a) => n + a.content.length, 0);
+    const productImages = buildProductImageUrls(order.items || []);
+    const email = buildOrderConfirmationEmail({ ...order, items: productImages.items });
     console.log(
       `  ${String(email.html.length / 1024).padStart(6)}KB html  ` +
         `${String(email.text.length)}B text  "${email.subject}"`,
     );
     console.log(`  preheader: ${email.preheader}`);
-    const missing = thumbnailed.items.filter((item) => !item.image).map((item) => item.title);
+    const missing = productImages.items.filter((item) => !item.image).map((item) => item.title);
     if (missing.length) console.log(`  missing thumbnails: ${missing.join("; ")}`);
     console.log(
-      `  thumbnails: ${thumbnailed.attachments.length} embedded, ` +
-        `${(bytes / 1024).toFixed(1)}KB total, ${thumbnailed.skipped} skipped, ` +
+      `  hosted product images: ${productImages.items.length - productImages.skipped}, ` +
+        `${productImages.skipped} skipped, no product image attachments, ` +
         `${Date.now() - t0}ms`,
     );
     return;

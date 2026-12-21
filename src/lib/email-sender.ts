@@ -26,13 +26,13 @@ export type EmailMessage = {
    * Images to embed in the body as Content-ID parts, referenced as
    * `cid:<cid>`.
    *
-   * This exists because Gmail blocks remote images by default. A product
-   * thumbnail linked with https:// is a grey placeholder until the reader
-   * clicks "Display images", which for an order confirmation is the same as no
-   * thumbnail at all. Embedded parts travel inside the message, so they render
-   * without a click.
+   * Some recipients disable external images or receive a message Gmail marks
+   * as suspicious. CID parts can avoid those remote-image checks, although
+   * Gmail may expose them in the attachment tray even when marked inline.
    */
   inlineImages?: InlineImage[];
+  /** Set false when a message must contain no embedded image MIME parts. */
+  embedHostedIcons?: boolean;
 };
 export type EmailDelivery = { id: string | null; provider: "resend" | "gmail" };
 
@@ -116,7 +116,7 @@ export function configuredEmailProvider(): "resend" | "gmail" | null {
 }
 
 export async function sendEmail(message: EmailMessage): Promise<EmailDelivery> {
-  message = await inlineHostedIcons(message);
+  if (message.embedHostedIcons !== false) message = await inlineHostedIcons(message);
   const resendKey = String(process.env.RESEND_API_KEY || "").trim();
   const resendFrom = String(process.env.ORDER_EMAIL_FROM || "").trim();
   if (resendKey && resendFrom) {
