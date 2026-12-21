@@ -69,7 +69,7 @@ async function resolveProductByHandle(plantHandle: string) {
 export async function generateMetadata({
   params,
 }: {
-  params: PageParams | Promise<PageParams>;
+  params: Promise<PageParams>;
 }): Promise<Metadata> {
   const resolvedParams = await Promise.resolve(params);
   const collectionHandle = resolvedParams?.collectionHandle ?? "";
@@ -124,7 +124,7 @@ export async function generateMetadata({
 export default async function ProductPage({
   params,
 }: {
-  params: PageParams | Promise<PageParams>;
+  params: Promise<PageParams>;
 }) {
   const resolvedParams = await Promise.resolve(params);
   const collectionHandle = resolvedParams?.collectionHandle ?? "";

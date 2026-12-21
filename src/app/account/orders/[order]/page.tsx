@@ -81,7 +81,7 @@ function resolveOrder(orders: FirebaseCustomerOrder[], orderParam: string): Fire
 export default async function AccountOrderDetailPage({
   params,
 }: {
-  params: PageParams | Promise<PageParams>;
+  params: Promise<PageParams>;
 }) {
   const resolvedParams = await Promise.resolve(params);
   const orderParam = decodeURIComponent(String(resolvedParams?.order || "")).trim();

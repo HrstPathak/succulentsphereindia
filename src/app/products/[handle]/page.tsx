@@ -44,7 +44,7 @@ async function resolveProductByHandle(handle: string) {
 export async function generateMetadata({
   params,
 }: {
-  params: { handle?: string } | Promise<{ handle?: string }>;
+  params: Promise<{ handle?: string }>;
 }): Promise<Metadata> {
   const resolvedParams = await Promise.resolve(params);
   const handle = resolvedParams?.handle ?? "";
@@ -99,7 +99,7 @@ function buildBreadcrumbJson(product: any) {
   };
 }
 
-export default async function ProductPage({ params }: { params: { handle?: string } | Promise<{ handle?: string }> }) {
+export default async function ProductPage({ params }: { params: Promise<{ handle?: string }> }) {
   const resolvedParams = await Promise.resolve(params);
   const handle = resolvedParams?.handle ?? "";
   const product = await resolveProductByHandle(handle);
