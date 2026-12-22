@@ -20,7 +20,7 @@ const { chromium } = require("playwright-core");
 const DIR = __dirname;
 const CHROME =
   process.env.CHROME_PATH || "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe";
-const STATUSES = ["IN_TRANSIT", "OUT_FOR_DELIVERY", "DELIVERED", "CANCELLED"];
+const STATUSES = ["ORDER_PROCESSING", "IN_TRANSIT", "OUT_FOR_DELIVERY", "DELIVERED", "CANCELLED", "DELIVERY_TOMORROW"];
 
 /** Must match the fixture in verify.cjs so the preview shows the same email. */
 const BASE = {

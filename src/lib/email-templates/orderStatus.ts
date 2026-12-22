@@ -68,6 +68,7 @@ import {
 } from "./emailChrome";
 
 export type OrderStatusEmailStatus =
+  | "ORDER_PROCESSING"
   | "IN_TRANSIT"
   | "OUT_FOR_DELIVERY"
   | "DELIVERED"
@@ -128,6 +129,22 @@ type StatusCopy = {
  * disagrees with its subject line.
  */
 const STATUS_COPY: Record<OrderStatusEmailStatus, StatusCopy> = {
+  ORDER_PROCESSING: {
+    label: "BEING PREPARED",
+    heading: "We’re choosing the best plants for you",
+    subhead: "Each plant is checked with care before we prepare it for a safe journey to your home.",
+    intro: "Your order is in good hands.",
+    orderLine: "is being carefully prepared for dispatch.",
+    detail:
+      "We’re handpicking healthy plants and getting your parcel ready to travel. Delhivery has your shipment details; we’ll let you know as soon as the parcel starts moving.",
+    ctaLabel: "View shipment details",
+    ctaFallback: "delhivery.com/track/package/",
+    subject: "is being carefully prepared",
+    preheader: "We’re choosing healthy plants and preparing your order for its journey.",
+    heroAlt: "Succulents being carefully selected and prepared for shipping",
+    showsTracking: true,
+    pill: BRAND.pill,
+  },
   IN_TRANSIT: {
     label: "IN-TRANSIT",
     heading: "Your plants have left our studio",

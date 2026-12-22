@@ -60,7 +60,7 @@ const to = arg("to", process.env.TEST_EMAIL_TO || process.env.GMAIL_USER || "").
 const only = arg("only", "").trim().toUpperCase();
 const dryRun = has("dry-run");
 
-const ORDER_STATUSES = ["IN_TRANSIT", "OUT_FOR_DELIVERY", "DELIVERED", "CANCELLED"];
+const ORDER_STATUSES = ["ORDER_PROCESSING", "IN_TRANSIT", "OUT_FOR_DELIVERY", "DELIVERED", "CANCELLED", "DELIVERY_TOMORROW"];
 const statuses = only ? ORDER_STATUSES.filter((s) => s === only) : ORDER_STATUSES;
 if (!statuses.length) {
   console.error(`--only must be one of: ${ORDER_STATUSES.join(", ")}`);

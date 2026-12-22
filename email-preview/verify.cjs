@@ -23,8 +23,8 @@ const path = require("node:path");
 
 const { buildOrderStatusEmail } = require("./render/orderStatus.js");
 
-const STATUSES = ["IN_TRANSIT", "OUT_FOR_DELIVERY", "DELIVERED", "CANCELLED"];
-const MOVING = ["IN_TRANSIT", "OUT_FOR_DELIVERY"];
+const STATUSES = ["ORDER_PROCESSING", "IN_TRANSIT", "OUT_FOR_DELIVERY", "DELIVERED", "CANCELLED", "DELIVERY_TOMORROW"];
+const MOVING = ["ORDER_PROCESSING", "IN_TRANSIT", "OUT_FOR_DELIVERY", "DELIVERY_TOMORROW"];
 const GMAIL_CLIP_BYTES = 102400;
 
 let pass = 0;

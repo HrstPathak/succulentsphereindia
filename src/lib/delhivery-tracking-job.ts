@@ -8,7 +8,8 @@ import {
   normalizeDelhiveryLifecycle,
   type DelhiveryTrackingEvent,
 } from "@/lib/delhivery";
-import { sendOrderStatusEmail, type OrderLifecycleStatus } from "@/lib/order-email";
+import { sendOrderStatusEmail } from "@/lib/order-email";
+import type { OrderStatusEmailStatus } from "@/lib/email-templates/orderStatus";
 
 const PAGE_SIZE = 240;
 const AWBS_PER_REQUEST = 30;
@@ -32,6 +33,7 @@ type JobCounts = {
   emailSkipped: number;
   emailFailed: number;
   etaEmailsSent: number;
+  processingEmailsSent: number;
 };
 
 function localDateKey(date = new Date()): string {
@@ -163,7 +165,7 @@ async function notifyMilestone(args: {
   orderId: string;
   order: OrderRecord;
   event: DelhiveryTrackingEvent;
-  status: OrderLifecycleStatus;
+  status: OrderStatusEmailStatus;
   amountDue?: number;
 }) {
   const customer = args.order.customer && typeof args.order.customer === "object" ? args.order.customer : {};
@@ -181,6 +183,39 @@ async function notifyMilestone(args: {
     lastScanLocation: displayCarrierLocation(args.event.statusLocation || latest?.ScannedLocation),
     lastScanAt: displayCarrierDateTime(args.event.statusDateTime || latest?.ScanDateTime || latest?.StatusDateTime),
   });
+}
+
+async function notifyOrderProcessing(
+  orderId: string,
+  order: OrderRecord,
+  awb: string,
+  event: DelhiveryTrackingEvent | undefined,
+  counts: JobCounts,
+) {
+  const previous = String(order.statusEmail_ORDER_PROCESSING?.status || "").toLowerCase();
+  if (previous === "sent" || previous === "skipped") return;
+  const customer = order.customer && typeof order.customer === "object" ? order.customer : {};
+  const latest = event?.scans[event.scans.length - 1];
+  const result = await sendOrderStatusEmail({
+    orderId,
+    orderNumber: Number(order.orderNumber || 0),
+    customerName: String(customer.fullName || customer.name || order.customerName || "Customer"),
+    customerEmail: String(order.emailLower || customer.email || "").trim(),
+    status: "ORDER_PROCESSING",
+    trackingNumber: awb,
+    trackingUrl: buildOrderTrackerUrl(awb),
+    carrier: "Delhivery",
+    lastScanLocation: event ? displayCarrierLocation(event.statusLocation || latest?.ScannedLocation) : "",
+    lastScanAt: event ? displayCarrierDateTime(event.statusDateTime || latest?.ScanDateTime || latest?.StatusDateTime) : "",
+  });
+  if (result.sent) {
+    counts.emailSent += 1;
+    counts.processingEmailsSent += 1;
+  } else if (result.skipped) {
+    counts.emailSkipped += 1;
+  } else {
+    counts.emailFailed += 1;
+  }
 }
 
 async function processOrder(orderId: string, order: OrderRecord, event: DelhiveryTrackingEvent, counts: JobCounts) {
@@ -215,6 +250,7 @@ async function processOrder(orderId: string, order: OrderRecord, event: Delhiver
   }
 
   if (lifecycle === "NO_MILESTONE") {
+    await notifyOrderProcessing(orderId, order, event.awb, event, counts);
     await persistOrderAndShipment(orderId, order, patch);
     return;
   }
@@ -311,6 +347,7 @@ export async function runDelhiveryTrackingJob() {
     emailSkipped: 0,
     emailFailed: 0,
     etaEmailsSent: 0,
+    processingEmailsSent: 0,
   };
   const work: Array<{ awb: string; orderId: string; order: OrderRecord }> = [];
   let cursor: FirebaseFirestore.QueryDocumentSnapshot | undefined;
@@ -383,6 +420,10 @@ export async function runDelhiveryTrackingJob() {
         || entries.find(({ event }) => normalizeDelhiveryLifecycle(event) !== "DELIVERED")
         || entries[0];
     await processOrder(orderId, entries[0].order, selected.event, counts);
+  }
+  for (const item of work) {
+    if (!missingOrders.has(item.orderId)) continue;
+    await notifyOrderProcessing(item.orderId, item.order, item.awb, undefined, counts);
   }
 
   return { ...counts, completedAt: new Date().toISOString(), localDate: localDateKey() };
