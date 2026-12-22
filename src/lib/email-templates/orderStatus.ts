@@ -71,7 +71,8 @@ export type OrderStatusEmailStatus =
   | "IN_TRANSIT"
   | "OUT_FOR_DELIVERY"
   | "DELIVERED"
-  | "CANCELLED";
+  | "CANCELLED"
+  | "DELIVERY_TOMORROW";
 
 export type OrderStatusEmailInput = {
   status: OrderStatusEmailStatus;
@@ -83,6 +84,11 @@ export type OrderStatusEmailInput = {
   carrier?: string | null;
   /** Open cash-on-delivery balance, collected by the agent at the door. */
   amountDue?: number | null;
+  /** Latest public carrier scan location and local time, when available. */
+  lastScanLocation?: string | null;
+  lastScanAt?: string | null;
+  /** Carrier estimate formatted for display, when it is still in the future. */
+  expectedDeliveryDate?: string | null;
   /** Absolute origin that hosts /images/email assets. */
   assetBaseUrl?: string;
   shopUrl?: string;
@@ -186,6 +192,22 @@ const STATUS_COPY: Record<OrderStatusEmailStatus, StatusCopy> = {
     showsTracking: false,
     pill: "#a3402f",
   },
+  DELIVERY_TOMORROW: {
+    label: "DELIVERY UPDATE",
+    heading: "Your plants are expected tomorrow",
+    subhead: "Delhivery?s latest estimate puts your delivery one day away.",
+    intro: "A quick update on your journey to a greener space.",
+    orderLine: "is currently expected tomorrow.",
+    detail:
+      "Delivery dates are estimates from the courier and can change as the shipment moves.",
+    ctaLabel: "View delivery tracking",
+    ctaFallback: "delhivery.com/track-v2/package/",
+    subject: "is expected tomorrow",
+    preheader: "Delhivery currently expects your plants to arrive tomorrow.",
+    heroAlt: "A box of succulents packed and ready to ship",
+    showsTracking: true,
+    pill: BRAND.pill,
+  },
 };
 
 /** Tracking panel. Emitted only while a parcel is actually moving. */
@@ -234,6 +256,15 @@ export function buildOrderStatusEmail(input: OrderStatusEmailInput): OrderStatus
 
   const showTracking = copy.showsTracking && Boolean(tracking);
   const amountDue = Number(input.amountDue || 0);
+  const scanLocation = String(input.lastScanLocation || "").trim();
+  const scanAt = String(input.lastScanAt || "").trim();
+  const expectedDeliveryDate = String(input.expectedDeliveryDate || "").trim();
+  const scanDetails = scanLocation || scanAt
+    ? `<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="margin:14px 0 0;background:#f7f8f3;border-radius:12px"><tr><td style="padding:14px 16px;font-family:${FONT_SANS};font-size:12px;line-height:1.6;color:${BRAND.body}"><strong style="color:${BRAND.ink}">Latest courier update</strong>${scanLocation ? `<br>${escapeHtml(scanLocation)}` : ""}${scanAt ? `<br>${escapeHtml(scanAt)}` : ""}</td></tr></table>`
+    : "";
+  const etaDetails = expectedDeliveryDate
+    ? `<p style="margin:14px 0 0;padding:14px 16px;border-radius:12px;background:#eef5ef;font-family:${FONT_SANS};font-size:14px;line-height:1.6;color:${BRAND.body}">Current estimated delivery: <strong style="color:${BRAND.ink}">${escapeHtml(expectedDeliveryDate)}</strong></p>`
+    : "";
   const subject = `Your Succulent Sphere order #${orderNumber} ${copy.subject}`;
 
   const html = documentShell({
@@ -261,6 +292,8 @@ export function buildOrderStatusEmail(input: OrderStatusEmailInput): OrderStatus
             <p style="margin:12px 0 0;font-family:${FONT_SANS};font-size:15px;line-height:1.65;color:${BRAND.body}">Order <strong style="color:${BRAND.ink}">#${escapeHtml(orderNumber)}</strong> ${escapeHtml(copy.orderLine)}</p>
             <p style="margin:12px 0 0;font-family:${FONT_SANS};font-size:15px;line-height:1.65;color:#6B7F70">${escapeHtml(copy.detail)}</p>
             ${showTracking ? trackingPanel({ tracking, carrier }) : ""}
+            ${scanDetails}
+            ${etaDetails}
             ${amountDue > 0 ? dueNote(amountDue) : ""}
             ${cta({ label: copy.ctaLabel, url: ctaUrl, iconUrl: assetUrl(base, "icon-truck-white.png") })}
             <!-- Bare URL fallback, always present for text-only clients. -->
@@ -324,6 +357,15 @@ function buildPlainText(input: OrderStatusEmailInput, copy: StatusCopy): string 
   }
 
   const amountDue = Number(input.amountDue || 0);
+  const scanLocation = String(input.lastScanLocation || "").trim();
+  const scanAt = String(input.lastScanAt || "").trim();
+  const expectedDeliveryDate = String(input.expectedDeliveryDate || "").trim();
+  if (scanLocation || scanAt) {
+    lines.push("LATEST COURIER UPDATE", scanLocation, scanAt, "");
+  }
+  if (expectedDeliveryDate) {
+    lines.push(`Current estimated delivery: ${expectedDeliveryDate}`, "");
+  }
   if (amountDue > 0) {
     lines.push(
       `Please keep Rs.${amountDue.toFixed(2)} ready for the delivery agent.`,

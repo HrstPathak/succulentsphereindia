@@ -22,7 +22,6 @@ import {
   getDelhiveryRateQuote,
   isDelhiveryApiConfigured,
 } from "@/lib/delhivery-server";
-import { sendTrackingEmail } from "@/lib/order-email";
 import {
   buildDelhiveryOrderReference,
   buildDelhiveryTrackingUrl,
@@ -375,37 +374,6 @@ export async function createAutomaticShipmentForOrder(
   };
 }
 
-async function notifyTracking(input: {
-  orderId: string;
-  order: Record<string, unknown>;
-  trackingNumber: string;
-  trackingUrl: string;
-}) {
-  const customer =
-    input.order.customer && typeof input.order.customer === "object"
-      ? (input.order.customer as Record<string, unknown>)
-      : {};
-  const recipient = String(input.order.emailLower || customer.email || "").trim();
-  if (!/^\S+@\S+\.\S+$/.test(recipient)) return;
-  try {
-    await sendTrackingEmail({
-      orderId: input.orderId,
-      orderNumber: number(input.order.orderNumber),
-      customerName: String(customer.fullName || input.order.customerName || "Customer"),
-      customerEmail: recipient,
-      trackingNumber: input.trackingNumber,
-      trackingUrl: input.trackingUrl,
-      carrier: "Delhivery",
-    });
-  } catch (error) {
-    const db = getFirebaseDb();
-    await db.collection("orders").doc(input.orderId).set({
-      trackingEmailError: String((error as Error).message || error).slice(0, 300),
-      updatedAt: new Date().toISOString(),
-    }, { merge: true });
-  }
-}
-
 export async function reconcileConfirmedShipment(orderId: string) {
   const { order, orderRef, job, jobRef } = await readOrderAndJob(orderId);
   const waybills = getConfirmedShipmentWaybills(order, job);
@@ -671,12 +639,6 @@ export async function processShipmentJob(
       completedAt: now,
       updatedAt: now,
     }, { merge: true });
-    await notifyTracking({
-      orderId: orderRef.id,
-      order,
-      trackingNumber: result.waybills[0],
-      trackingUrl: defaultTrackingUrl(result.waybills[0]),
-    });
     return { ok: true, waybills: result.waybills };
   } catch (error) {
     const confirmedWaybills = await reconcileConfirmedShipment(jobId);
@@ -810,13 +772,6 @@ export async function createAdditionalDelhiveryShipment(orderId: string) {
     },
     { merge: true },
   );
-
-  await notifyTracking({
-    orderId,
-    order,
-    trackingNumber: result.waybills[0],
-    trackingUrl: defaultTrackingUrl(result.waybills[0]),
-  });
 
   return {
     ok: true,

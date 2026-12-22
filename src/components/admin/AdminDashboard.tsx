@@ -441,7 +441,7 @@ export default function AdminDashboard({
   };
   const updateOrder = async (order: Order) => {
     const fulfillmentStatus = window.prompt(
-      "Fulfillment status: UNFULFILLED, FULFILLED, DELIVERED, or CANCELLED",
+      "Preparation status: UNFULFILLED, READY, FULFILLED, or SHIPPED. Delhivery milestones update automatically; cancel from the order details page.",
       order.fulfillmentStatus,
     );
     if (!fulfillmentStatus) return;

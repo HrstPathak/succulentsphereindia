@@ -4,7 +4,7 @@ import { getFirebaseDb } from "@/lib/firebase-admin";
 import { buildProductImageUrls } from "@/lib/email-thumbnail";
 import { configuredEmailProvider, sendEmail } from "@/lib/email-sender";
 import { buildOrderTrackerUrl } from "@/lib/delhiveryTracking";
-import { buildOrderStatusEmail } from "@/lib/email-templates/orderStatus";
+import { buildOrderStatusEmail, type OrderStatusEmailStatus } from "@/lib/email-templates/orderStatus";
 import {
   buildAdminOrderAlertEmail,
   buildOrderConfirmationEmail,
@@ -140,41 +140,45 @@ export async function sendOrderStatusEmail(input: {
   orderNumber: number;
   customerName: string;
   customerEmail: string;
-  status: OrderLifecycleStatus;
+  status: OrderStatusEmailStatus;
   trackingNumber?: string;
   trackingUrl?: string;
   carrier?: string;
   amountDue?: number;
+  lastScanLocation?: string;
+  lastScanAt?: string;
+  expectedDeliveryDate?: string;
+  /** Date-specific idempotency for the optional delivery-tomorrow reminder. */
+  notificationKey?: string;
 }) {
-  if (!configuredEmailProvider()) return { sent: false, skipped: true };
+  if (!configuredEmailProvider()) return { sent: false, skipped: true, reason: "not_configured" };
 
-  // De-duplicate against the dispatch email, which carries the same IN_TRANSIT
-  // copy. Creating a shipment already tells the customer their plants are moving,
-  // so a later manual IN_TRANSIT must not repeat it. The other three statuses
-  // are genuinely new states and always send.
-  if (input.status === "IN_TRANSIT") {
-    try {
-      const snapshot = await getFirebaseDb().collection("orders").doc(input.orderId).get();
-      const tracking = (snapshot.data() as any)?.trackingEmailStatus;
-      if (String(tracking || "") === "sent") {
-        await getFirebaseDb()
-          .collection("orders")
-          .doc(input.orderId)
-          .set(
-            {
-              statusEmail_IN_TRANSIT: {
-                status: "skipped",
-                reason: "tracking_email_already_sent",
-                updatedAt: new Date().toISOString(),
-              },
-            },
-            { merge: true },
-          );
-        return { sent: false, skipped: true };
-      }
-    } catch {
-      // A read failure must not block the send; fall through and deliver.
-    }
+  const db = getFirebaseDb();
+  const orderRef = db.collection("orders").doc(input.orderId);
+  const field = input.notificationKey
+    ? `statusEmail_${input.status}_${input.notificationKey}`
+    : `statusEmail_${input.status}`;
+  const snapshot = await orderRef.get();
+  const storedOrder = snapshot.data() || {};
+  const prior = storedOrder[field] as Record<string, unknown> | undefined;
+  if (String(prior?.status || "") === "sent" || String(prior?.status || "") === "skipped") {
+    return { sent: false, skipped: true, reason: String(prior?.reason || "already_recorded") };
+  }
+
+  const recipient = String(input.customerEmail || "").trim().toLowerCase();
+  const confirmationStatus = String(storedOrder.emailStatus || "").toLowerCase();
+  const blockedReason = !/^\S+@\S+\.\S+$/.test(recipient)
+    ? "invalid_customer_email"
+    : confirmationStatus === "failed"
+      ? "order_confirmation_email_failed"
+      : Boolean(storedOrder.customerEmailSuppressed)
+        ? "customer_email_suppressed"
+        : "";
+  if (blockedReason) {
+    await orderRef.set({
+      [field]: { status: "skipped", reason: blockedReason, updatedAt: new Date().toISOString() },
+    }, { merge: true });
+    return { sent: false, skipped: true, reason: blockedReason };
   }
 
   const trackingNumber = String(input.trackingNumber || "").trim();
@@ -186,6 +190,9 @@ export async function sendOrderStatusEmail(input: {
     trackingUrl: trackingNumber ? buildOrderTrackerUrl(trackingNumber) : "",
     carrier: input.carrier,
     amountDue: input.amountDue,
+    lastScanLocation: input.lastScanLocation,
+    lastScanAt: input.lastScanAt,
+    expectedDeliveryDate: input.expectedDeliveryDate,
   });
 
   try {
@@ -194,14 +201,11 @@ export async function sendOrderStatusEmail(input: {
       subject: email.subject,
       html: email.html,
       text: email.text,
-      idempotencyKey: `status-${input.orderId}-${input.status}`,
+      idempotencyKey: `status-${input.orderId}-${input.status}${input.notificationKey ? `-${input.notificationKey}` : ""}`,
     });
-    await getFirebaseDb()
-      .collection("orders")
-      .doc(input.orderId)
-      .set(
+    await orderRef.set(
         {
-          [`statusEmail_${input.status}`]: {
+          [field]: {
             status: "sent",
             provider: delivery.provider,
             providerId: delivery.id || "",
@@ -212,12 +216,9 @@ export async function sendOrderStatusEmail(input: {
       );
     return { sent: true, skipped: false };
   } catch (error) {
-    await getFirebaseDb()
-      .collection("orders")
-      .doc(input.orderId)
-      .set(
+    await orderRef.set(
         {
-          [`statusEmail_${input.status}`]: {
+          [field]: {
             status: "failed",
             error: String((error as Error).message).slice(0, 300),
             updatedAt: new Date().toISOString(),

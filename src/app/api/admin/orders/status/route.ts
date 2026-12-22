@@ -1,35 +1,23 @@
 import { NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/admin-auth";
 import { getFirebaseDb } from "@/lib/firebase-admin";
-import { getOrderPaymentSummary } from "@/lib/orderAmounts";
 import { sendOrderStatusEmail, type OrderLifecycleStatus } from "@/lib/order-email";
 import { buildDelhiveryTrackingUrl } from "@/lib/delhiveryTracking";
+import { invalidateAdminScopes } from "@/lib/admin-cache";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-const ALLOWED: OrderLifecycleStatus[] = [
-  "IN_TRANSIT",
-  "OUT_FOR_DELIVERY",
-  "DELIVERED",
-  "CANCELLED",
-];
+// Carrier milestones now come from the daily Delhivery job. Admins retain the
+// cancellation action because that is a store decision, not a carrier scan.
+const ALLOWED: OrderLifecycleStatus[] = ["CANCELLED"];
 
 /** Fulfillment value stored on the order for each lifecycle status. */
-const FULFILLMENT: Record<OrderLifecycleStatus, string> = {
-  IN_TRANSIT: "IN_TRANSIT",
-  OUT_FOR_DELIVERY: "OUT_FOR_DELIVERY",
-  DELIVERED: "DELIVERED",
-  CANCELLED: "CANCELLED",
-};
-
 /**
  * POST /api/admin/orders/status
  *
- * Lets an admin move an order forward or cancel it by hand, without waiting for
- * the carrier scan. This is an additional control: it only writes our Firestore
- * record and sends the lifecycle email. The manifest in Delhivery is untouched,
- * so cancel or edit the AWB in the Delhivery dashboard separately if needed.
+ * Carrier milestone changes are automated by the Delhivery sync. Admins use
+ * this route to cancel a store order; a carrier RTO is not a store cancellation.
  */
 export async function POST(req: Request) {
   try {
@@ -56,26 +44,23 @@ export async function POST(req: Request) {
     const now = new Date().toISOString();
 
     const patch: Record<string, unknown> = {
-      fulfillmentStatus: FULFILLMENT[status],
+      fulfillmentStatus: "CANCELLED",
       status,
       statusSource: "admin_manual",
       statusUpdatedAt: now,
       updatedAt: now,
+      shippingEmailFlag: -1,
     };
-    if (status === "DELIVERED") {
-      patch.deliveredAt = now;
-    }
-    if (status === "CANCELLED") {
-      patch.cancelledAt = now;
-    }
+    patch.cancelledAt = now;
     await doc.ref.set(patch, { merge: true });
+    invalidateAdminScopes("orders");
 
     // Mirror onto the shipment record so both views agree.
     const shipmentRef = db.collection("shipments").doc(id);
     if ((await shipmentRef.get()).exists) {
       await shipmentRef.set(
         {
-          fulfillmentStatus: FULFILLMENT[status],
+          fulfillmentStatus: "CANCELLED",
           status,
           statusSource: "admin_manual",
           statusUpdatedAt: now,
@@ -87,7 +72,6 @@ export async function POST(req: Request) {
 
     let email: { sent: boolean; skipped: boolean } = { sent: false, skipped: true };
     if (sendEmail) {
-      const payment = getOrderPaymentSummary(data);
       const trackingNumber = data.awb || (data.tracking || [])[0]?.number || "";
       email = await sendOrderStatusEmail({
         orderId: id,
@@ -97,8 +81,6 @@ export async function POST(req: Request) {
         status,
         trackingNumber,
         trackingUrl: buildDelhiveryTrackingUrl(trackingNumber),
-        // Only an open COD balance is still collectable on delivery.
-        amountDue: status === "OUT_FOR_DELIVERY" ? payment.codBalance : 0,
         carrier: data.tracking?.[0]?.company || data.carrier || "Delhivery",
       });
     }

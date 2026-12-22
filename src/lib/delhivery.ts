@@ -1,123 +1,191 @@
 import "server-only";
 
-type DelhiveryTrackingPayload = {
-  ShipmentData?: Array<{
-    Shipment?: {
-      Status?: { Status?: string; StatusLocation?: string; StatusDateTime?: string };
-      Scans?: Array<{
-        ScanDetail?: {
-          Status?: string;
-          StatusDescription?: string;
-          Scan?: string;
-        };
-      }>;
-      Scan?: Array<{
-        ScanDetail?: {
-          Status?: string;
-          StatusDescription?: string;
-          Scan?: string;
-        };
-      }>;
-    };
-  }>;
+type DelhiveryScan = {
+  Scan?: string;
+  ScanType?: string;
+  StatusCode?: string;
+  ScanDateTime?: string;
+  StatusDateTime?: string;
+  ScannedLocation?: string;
+  Instructions?: string;
 };
 
-function normalizeStatus(value: string): string {
-  return String(value || "")
-    .trim()
-    .toUpperCase()
-    .replace(/\s+/g, "_");
+type DelhiveryShipment = {
+  AWB?: string;
+  Status?: {
+    Status?: string;
+    StatusType?: string;
+    StatusCode?: string;
+    StatusLocation?: string;
+    StatusDateTime?: string;
+    Instructions?: string;
+  };
+  Scans?: Array<{ ScanDetail?: DelhiveryScan }>;
+  Scan?: Array<{ ScanDetail?: DelhiveryScan }>;
+  ExpectedDeliveryDate?: string | null;
+  PromisedDeliveryDate?: string | null;
+  ExpectedReturnDate?: string | null;
+  ReturnPromisedDeliveryDate?: string | null;
+  DeliveryDate?: string | null;
+  RTOStartedDate?: string | null;
+  ReturnedDate?: string | null;
+  CODAmount?: number | string | null;
+};
+
+type DelhiveryTrackingPayload = {
+  ShipmentData?: Array<{ Shipment?: DelhiveryShipment }>;
+  Error?: string;
+  error?: string;
+};
+
+export type DelhiveryTrackingEvent = {
+  awb: string;
+  status: string;
+  statusType: string;
+  statusCode: string;
+  statusLocation: string;
+  statusDateTime: string;
+  instructions: string;
+  expectedDeliveryDate: string;
+  promisedDeliveryDate: string;
+  expectedReturnDate: string;
+  returnPromisedDeliveryDate: string;
+  deliveryDate: string;
+  rtoStartedDate: string;
+  returnedDate: string;
+  codAmount: number;
+  scans: DelhiveryScan[];
+};
+
+const MAX_WAYBILLS_PER_REQUEST = 30;
+
+function clean(value: unknown): string {
+  return String(value ?? "").trim();
 }
 
-function buildDelhiveryUrl(waybill: string): string {
+function trackingUrl(waybills: string[]): URL {
   const url = new URL("https://track.delhivery.com/api/v1/packages/json/");
-  url.searchParams.set("waybill", waybill);
-  return url.toString();
+  url.searchParams.set("waybill", waybills.join(","));
+  return url;
 }
 
-function extractShipmentStatus(payload: DelhiveryTrackingPayload | null): string | null {
-  if (!payload || typeof payload !== "object") return null;
-  const shipment = payload?.ShipmentData?.[0]?.Shipment;
-  const scans = shipment?.Scans || shipment?.Scan;
-  if (Array.isArray(scans) && scans.length > 0) {
-    const last = scans[scans.length - 1]?.ScanDetail;
-    const scanStatus =
-      last?.Status || last?.StatusDescription || last?.Scan;
-    if (typeof scanStatus === "string" && scanStatus.trim()) return scanStatus.trim();
+function mapShipment(shipment: DelhiveryShipment): DelhiveryTrackingEvent | null {
+  const awb = clean(shipment.AWB);
+  if (!awb) return null;
+  const current = shipment.Status || {};
+  const scans = (Array.isArray(shipment.Scans) ? shipment.Scans : Array.isArray(shipment.Scan) ? shipment.Scan : [])
+    .map((item) => item?.ScanDetail || {})
+    .filter((scan) => Boolean(clean(scan.Scan || scan.Instructions || scan.StatusCode)));
+  return {
+    awb,
+    status: clean(current.Status),
+    statusType: clean(current.StatusType).toUpperCase(),
+    statusCode: clean(current.StatusCode),
+    statusLocation: clean(current.StatusLocation),
+    statusDateTime: clean(current.StatusDateTime),
+    instructions: clean(current.Instructions),
+    expectedDeliveryDate: clean(shipment.ExpectedDeliveryDate),
+    promisedDeliveryDate: clean(shipment.PromisedDeliveryDate),
+    expectedReturnDate: clean(shipment.ExpectedReturnDate),
+    returnPromisedDeliveryDate: clean(shipment.ReturnPromisedDeliveryDate),
+    deliveryDate: clean(shipment.DeliveryDate),
+    rtoStartedDate: clean(shipment.RTOStartedDate),
+    returnedDate: clean(shipment.ReturnedDate),
+    codAmount: Number(shipment.CODAmount || 0) || 0,
+    scans,
+  };
+}
+
+/** Pulls one or more live Delhivery shipments, preserving the status and scan details. */
+export async function fetchDelhiveryTrackingEvents(waybills: string[]): Promise<Map<string, DelhiveryTrackingEvent>> {
+  const token = clean(process.env.DELHIVERY_API_TOKEN);
+  if (!token) throw new Error("Delhivery tracking is not configured (DELHIVERY_API_TOKEN is missing).");
+
+  const unique = [...new Set(waybills.map(clean).filter(Boolean))];
+  if (!unique.length) return new Map();
+  if (unique.length > MAX_WAYBILLS_PER_REQUEST) {
+    throw new Error(`Delhivery tracking accepts up to ${MAX_WAYBILLS_PER_REQUEST} AWBs per request.`);
   }
 
-  const statusText = shipment?.Status?.Status;
-  if (typeof statusText === "string" && statusText.trim()) return statusText.trim();
+  const response = await fetch(trackingUrl(unique), {
+    cache: "no-store",
+    headers: {
+      Accept: "application/json,text/plain,*/*",
+      "User-Agent": "SucculentSphere/1.0 (+https://succulentsphere.com)",
+      Authorization: `Token ${token}`,
+    },
+    signal: AbortSignal.timeout(15000),
+  });
+  const raw = await response.text();
+  if (!response.ok) throw new Error(`Delhivery tracking returned HTTP ${response.status}.`);
 
-  return null;
+  let payload: DelhiveryTrackingPayload;
+  try {
+    payload = raw ? (JSON.parse(raw) as DelhiveryTrackingPayload) : {};
+  } catch {
+    throw new Error("Delhivery tracking returned an unreadable response.");
+  }
+  if (payload.Error || payload.error) throw new Error(clean(payload.Error || payload.error));
+  const events = new Map<string, DelhiveryTrackingEvent>();
+  for (const item of payload.ShipmentData || []) {
+    const event = item.Shipment ? mapShipment(item.Shipment) : null;
+    if (event) events.set(event.awb, event);
+  }
+  return events;
 }
 
-function normalizeDelhiveryEvent(status: string): string | null {
-  const normalized = normalizeStatus(status);
-  if (normalized.includes("OUT_FOR_DELIVERY")) return "OUT_FOR_DELIVERY";
-  if (normalized.includes("DELIVERED")) return "DELIVERED";
+function normalizeStatus(value: string): string {
+  return clean(value).toUpperCase().replace(/\s+/g, "_");
+}
+
+/**
+ * Maps a live Delhivery scan into the public store lifecycle. RT is a return
+ * journey even when its display status says "In Transit" and must never become
+ * a forward-delivery email.
+ */
+export function normalizeDelhiveryLifecycle(event: DelhiveryTrackingEvent):
+  | "IN_TRANSIT"
+  | "OUT_FOR_DELIVERY"
+  | "DELIVERED"
+  | "RETURN_TO_ORIGIN"
+  | "NO_MILESTONE" {
+  const status = normalizeStatus(event.status);
+  const type = clean(event.statusType).toUpperCase();
+  if (type === "RT" || event.rtoStartedDate || status === "RTO" || status.includes("RETURNED")) {
+    return "RETURN_TO_ORIGIN";
+  }
+  if (type === "DL" && status === "DELIVERED") return "DELIVERED";
+  if (status === "DELIVERED" && type !== "RT") return "DELIVERED";
+  const latest = event.scans[event.scans.length - 1];
+  const scan = normalizeStatus(latest?.Scan || "");
+  const instruction = normalizeStatus(latest?.Instructions || event.instructions);
   if (
-    normalized.includes("IN_TRANSIT") ||
-    normalized.includes("ON_THE_WAY") ||
-    normalized.includes("PACKAGE_LOADED") ||
-    normalized.includes("IN_FACILITY") ||
-    normalized.includes("REACHED_DESTINATION_CITY")
-  ) {
-    return "IN_TRANSIT";
+    status === "DISPATCHED" && /OUT_FOR_DELIVERY|DELIVERY/.test(instruction) ||
+    scan === "DISPATCHED" && /OUT_FOR_DELIVERY|DELIVERY/.test(instruction) ||
+    status.includes("OUT_FOR_DELIVERY") || scan.includes("OUT_FOR_DELIVERY")
+  ) return "OUT_FOR_DELIVERY";
+  if (type === "UD" && (status === "IN_TRANSIT" || status === "PENDING" || status === "DISPATCHED")) {
+    return status === "DISPATCHED" ? "OUT_FOR_DELIVERY" : status === "IN_TRANSIT" ? "IN_TRANSIT" : "NO_MILESTONE";
   }
-  if (normalized.includes("PICKED_UP")) return "CARRIER_PICKED_UP";
-  if (normalized.includes("READY_FOR_PICKUP")) return "READY_FOR_PICKUP";
-  return status.trim() ? status.trim() : null;
+  if (status === "IN_TRANSIT" || scan === "IN_TRANSIT") return "IN_TRANSIT";
+  return "NO_MILESTONE";
 }
 
-function shouldQueryDelhivery(company: string, trackingNumber: string): boolean {
-  const companyNormalized = String(company || "").trim().toLowerCase();
-  if (companyNormalized.includes("delhivery")) return true;
-  return Boolean(trackingNumber);
-}
-
+/** Compatibility helper for existing customer tracking lookups. */
 export async function fetchDelhiveryTrackingEvent(input: {
   trackingNumber: string;
   company?: string;
 }): Promise<string | null> {
-  const trackingNumber = String(input.trackingNumber || "").trim();
-  const company = String(input.company || "").trim();
-  if (!trackingNumber) return null;
-  if (!shouldQueryDelhivery(company, trackingNumber)) return null;
-
-  const token = String(process.env.DELHIVERY_API_TOKEN || "").trim();
-  const endpoint = buildDelhiveryUrl(trackingNumber);
-
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 4500);
+  const trackingNumber = clean(input.trackingNumber);
+  const company = clean(input.company).toLowerCase();
+  if (!trackingNumber || (company && !company.includes("delhivery"))) return null;
   try {
-    const response = await fetch(endpoint, {
-      cache: "no-store",
-      headers: {
-        Accept: "application/json,text/plain,*/*",
-        "User-Agent": "SucculentSphere/1.0 (+https://succulentsphere.com)",
-        ...(token ? { Authorization: `Token ${token}` } : {}),
-      },
-      signal: controller.signal,
-    });
-
-    if (!response.ok) return null;
-
-    const raw = await response.text();
-    let payload: DelhiveryTrackingPayload | null = null;
-    try {
-      payload = raw ? (JSON.parse(raw) as DelhiveryTrackingPayload) : null;
-    } catch {
-      payload = null;
-    }
-    if (!payload) return null;
-
-    const status = extractShipmentStatus(payload);
-    return status ? normalizeDelhiveryEvent(status) : null;
+    const event = (await fetchDelhiveryTrackingEvents([trackingNumber])).get(trackingNumber);
+    if (!event) return null;
+    const lifecycle = normalizeDelhiveryLifecycle(event);
+    return lifecycle === "NO_MILESTONE" || lifecycle === "RETURN_TO_ORIGIN" ? event.status || null : lifecycle;
   } catch {
-    // A carrier lookup failure should not prevent order lookup pages from loading.
+    // Public tracking views should stay available if Delhivery is temporarily unreachable.
     return null;
-  } finally {
-    clearTimeout(timer);
   }
 }

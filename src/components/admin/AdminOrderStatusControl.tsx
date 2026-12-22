@@ -45,8 +45,9 @@ const STATUS_META: Record<
 };
 
 /** Statuses that need an explicit yes/no before applying. */
-const CONFIRMED: Status[] = ["DELIVERED", "CANCELLED"];
+const CONFIRMED: Status[] = ["CANCELLED"];
 const ALL: Status[] = ["IN_TRANSIT", "OUT_FOR_DELIVERY", "DELIVERED", "CANCELLED"];
+const ADMIN_ACTIONS: Status[] = ["CANCELLED"];
 
 function normalise(value: string | undefined): Status | "" {
   const upper = String(value || "").toUpperCase();
@@ -132,13 +133,12 @@ export default function AdminOrderStatusControl({
       </div>
 
       <p className="mb-3 text-xs text-gray-600">
-        Set the status by hand when the courier update is missing or the order was
-        handled outside Delhivery. This only updates your record and emails the
-        customer — the AWB in Delhivery is unchanged.
+        Shipment progress is synced from Delhivery each morning. Cancel the store
+        order here when needed; cancellation does not cancel the Delhivery shipment.
       </p>
 
       <div className="grid gap-2 sm:grid-cols-2">
-        {ALL.map((status) => {
+        {ADMIN_ACTIONS.map((status) => {
           const meta = STATUS_META[status];
           const Icon = meta.icon;
           const isActive = active === status;

@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/admin-auth";
 import { getFirebaseDb } from "@/lib/firebase-admin";
-import { sendTrackingEmail } from "@/lib/order-email";
+import { sendOrderStatusEmail } from "@/lib/order-email";
 import { applyWalletOrderCancellationPolicy } from "@/lib/wallet";
 import { buildDelhiveryTrackingUrl } from "@/lib/delhiveryTracking";
 import { invalidateAdminScopes } from "@/lib/admin-cache";
@@ -44,11 +44,12 @@ export async function PATCH(request: Request) {
     const existing = await orderRef.get();
     if (!existing.exists)
       return NextResponse.json({ error: "Order not found." }, { status: 404 });
+    const existingData = existing.data() || {};
     const update: Record<string, unknown> = {
       updatedAt: new Date().toISOString(),
     };
     if (
-      ["UNFULFILLED", "READY", "FULFILLED", "SHIPPED", "DELIVERED", "CANCELLED"].includes(
+      ["UNFULFILLED", "READY", "FULFILLED", "SHIPPED", "CANCELLED"].includes(
         String(fulfillmentStatus || "").toUpperCase(),
       )
     )
@@ -76,6 +77,16 @@ export async function PATCH(request: Request) {
             : buildDelhiveryTrackingUrl(number),
         company: String(carrier || "Delhivery").trim() || "Delhivery",
       }));
+    }
+    const requestedFulfillment = String(update.fulfillmentStatus || "").toUpperCase();
+    const wasCancelled = String(existingData.fulfillmentStatus || existingData.status || "").toUpperCase() === "CANCELLED";
+    const cancellationRequested = requestedFulfillment === "CANCELLED";
+    if (cancellationRequested) {
+      update.status = "CANCELLED";
+      update.statusSource = "admin_manual";
+      update.statusUpdatedAt = new Date().toISOString();
+      update.cancelledAt = existingData.cancelledAt || new Date().toISOString();
+      update.shippingEmailFlag = -1;
     }
     if (Object.keys(update).length === 1)
       return NextResponse.json(
@@ -115,30 +126,21 @@ export async function PATCH(request: Request) {
     if (nextFulfillmentStatus === "CANCELLED" || nextFinancialStatus === "REFUNDED") {
       await applyWalletOrderCancellationPolicy(String(id));
     }
-    let trackingEmailSent = false;
-    const hasNewWaybill = submittedWaybills.some(
-      (number) => !previousWaybills.includes(number),
-    );
-    if (safeTrackingNumber && hasNewWaybill) {
-      const order = existing.data() || {};
+    let cancellationEmail: { sent: boolean; skipped: boolean } | undefined;
+    if (cancellationRequested && !wasCancelled) {
+      const order = existingData;
       const customer = (order.customer || {}) as Record<string, unknown>;
-      const recipient = String(order.emailLower || customer.email || "").trim();
-      if (/^\S+@\S+\.\S+$/.test(recipient)) {
-        const result = await sendTrackingEmail({
-          orderId: existing.id,
-          orderNumber: Number(order.orderNumber || 0),
-          customerName: String(
-            customer.fullName || order.customerName || "Customer",
-          ),
-          customerEmail: recipient,
-          trackingNumber: safeTrackingNumber,
-          trackingUrl: safeUrl || canonicalUrl,
-          carrier: String(carrier || "Delhivery").trim() || "Delhivery",
-        });
-        trackingEmailSent = result.sent;
-      }
+      cancellationEmail = await sendOrderStatusEmail({
+        orderId: String(id),
+        orderNumber: Number(order.orderNumber || 0),
+        customerName: String(customer.fullName || customer.name || order.customerName || "Customer"),
+        customerEmail: String(order.emailLower || customer.email || ""),
+        status: "CANCELLED",
+        trackingNumber: safeTrackingNumber || String(order.awb || ""),
+        carrier: String(carrier || "Delhivery"),
+      });
     }
-    return NextResponse.json({ ok: true, trackingEmailSent });
+    return NextResponse.json({ ok: true, trackingEmailSent: false, cancellationEmail });
   } catch (error) {
     return NextResponse.json(
       {
