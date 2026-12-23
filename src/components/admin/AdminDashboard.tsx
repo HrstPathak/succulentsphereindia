@@ -1376,11 +1376,23 @@ function OrderTable({
                 </td>
                 <td className="p-4">
                   {(() => {
-                    const label = order.financialStatus === "DEPOSIT_PAID" ? "COD (partial paid)" : order.financialStatus;
+                    const isPartialCod = order.financialStatus === "DEPOSIT_PAID";
+                    const label = isPartialCod ? "COD / PARTIAL" : order.financialStatus;
                     return (
-                      <Status tone={order.financialStatus === "PAID" ? "green" : "amber"}>
-                        {label}
-                      </Status>
+                      isPartialCod ? (
+                        <span
+                          title="Cash on delivery with a partial payment received"
+                          className="inline-flex items-center gap-2 whitespace-nowrap rounded-full border border-amber-200 bg-[#fff5d6] px-3 py-1.5 text-[10px] font-bold uppercase tracking-wide text-amber-950 shadow-sm"
+                        >
+                          <span>COD</span>
+                          <span aria-hidden="true" className="size-1 rounded-full bg-amber-500" />
+                          <span className="text-amber-800">Partial</span>
+                        </span>
+                      ) : (
+                        <Status tone={order.financialStatus === "PAID" ? "green" : "amber"}>
+                          {label}
+                        </Status>
+                      )
                     );
                   })()}
                 </td>
