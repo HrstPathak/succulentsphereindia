@@ -65,6 +65,7 @@ export default function AdminOrderStatusControl({
   orderNumber,
   customerName,
   currentStatus,
+  statusEmails,
   codBalance,
   trackingNumber,
 }: {
@@ -72,6 +73,7 @@ export default function AdminOrderStatusControl({
   orderNumber: number;
   customerName: string;
   currentStatus?: string;
+  statusEmails?: { confirmation?: string; processing?: string; inTransit?: string; outForDelivery?: string; deliveryTomorrow?: string; delivered?: string; cancelled?: string };
   codBalance?: number;
   trackingNumber?: string;
 }) {
@@ -83,6 +85,22 @@ export default function AdminOrderStatusControl({
 
   const active = normalise(currentStatus);
   const ask = pending ? STATUS_META[pending] : null;
+  const emailRows = [
+    ["Order confirmation", statusEmails?.confirmation],
+    ["Order preparation", statusEmails?.processing],
+    ["In transit", statusEmails?.inTransit],
+    ["Out for delivery", statusEmails?.outForDelivery],
+    ["Delivery tomorrow", statusEmails?.deliveryTomorrow],
+    ["Delivered", statusEmails?.delivered],
+    ["Cancelled", statusEmails?.cancelled],
+  ] as const;
+  const emailLabel = (value?: string) => {
+    const state = String(value || "not_sent").toLowerCase();
+    if (state === "sent") return { text: "Sent", style: "bg-emerald-50 text-emerald-700" };
+    if (state === "failed") return { text: "Failed", style: "bg-rose-50 text-rose-700" };
+    if (state === "pending") return { text: "Pending", style: "bg-amber-50 text-amber-700" };
+    return { text: "Not sent", style: "bg-gray-100 text-gray-600" };
+  };
 
   async function apply(status: Status) {
     setBusy(true);
@@ -136,6 +154,21 @@ export default function AdminOrderStatusControl({
         Shipment progress is synced from Delhivery each morning. Cancel the store
         order here when needed; cancellation does not cancel the Delhivery shipment.
       </p>
+
+      <section className="mb-3 rounded-xl border border-[#e7ece7] bg-[#fafcf9] p-3" aria-label="Order email history">
+        <div className="mb-2 flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-[#52665a]">
+          <CheckCircle2 className="size-4" aria-hidden="true" /> Email history
+        </div>
+        <div className="grid grid-cols-2 gap-x-3 gap-y-2 sm:grid-cols-3">
+          {emailRows.map(([label, value]) => {
+            const meta = emailLabel(value);
+            return <div key={label} className="flex min-w-0 items-center justify-between gap-2 text-xs">
+              <span className="truncate text-gray-600">{label}</span>
+              <span className={`shrink-0 rounded-full px-2 py-0.5 font-semibold ${meta.style}`}>{meta.text}</span>
+            </div>;
+          })}
+        </div>
+      </section>
 
       <div className="grid gap-2 sm:grid-cols-2">
         {ADMIN_ACTIONS.map((status) => {

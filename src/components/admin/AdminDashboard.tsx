@@ -57,6 +57,7 @@ type Order = {
   fulfillmentStatus: string;
   createdAt: string;
   emailStatus: string;
+  statusEmails?: { processing: string; inTransit: string; outForDelivery: string; delivered: string; cancelled: string; deliveryTomorrow: string };
   itemCount: number;
   tracking: { number?: string; url?: string; company?: string }[];
 };
@@ -1397,34 +1398,35 @@ function OrderTable({
                   </Status>
                 </td>
                 <td className="p-4">
-                  <Status
-                    tone={
-                      order.emailStatus === "sent"
-                        ? "green"
-                        : order.emailStatus === "failed"
-                          ? "red"
-                          : "amber"
-                    }
-                  >
-                    {order.emailStatus}
-                  </Status>
+                  <div className="space-y-1.5">
+                    <Status tone={order.emailStatus === "sent" ? "green" : order.emailStatus === "failed" ? "red" : "amber"}>
+                      {`Confirmation: ${order.emailStatus}`}
+                    </Status>
+                    <p className="max-w-52 text-[11px] leading-4 text-[#718076]">
+                      Transit: <span className={order.statusEmails?.inTransit === "sent" ? "font-semibold text-emerald-700" : order.statusEmails?.inTransit === "failed" ? "font-semibold text-rose-700" : ""}>{order.statusEmails?.inTransit || "not_sent"}</span>
+                      <span className="px-1">·</span> Out for delivery: <span className={order.statusEmails?.outForDelivery === "sent" ? "font-semibold text-emerald-700" : order.statusEmails?.outForDelivery === "failed" ? "font-semibold text-rose-700" : ""}>{order.statusEmails?.outForDelivery || "not_sent"}</span>
+                      <span className="px-1">·</span> Delivered: <span className={order.statusEmails?.delivered === "sent" ? "font-semibold text-emerald-700" : order.statusEmails?.delivered === "failed" ? "font-semibold text-rose-700" : ""}>{order.statusEmails?.delivered || "not_sent"}</span>
+                    </p>
+                  </div>
                 </td>
                 <td className="p-4">
-                  <button
-                    disabled={busy}
-                    onClick={(e) => { e.stopPropagation(); update(order); }}
-                    className="rounded-xl border bg-white px-3 py-2 text-xs font-bold"
-                  >
-                    Update
-                  </button>
-                  {onDelete && <button
-                    disabled={busy || deleting}
-                    onClick={(e) => { e.stopPropagation(); setDeleteError(""); setDeleteCandidate(order); }}
-                    aria-label={`Delete order #${order.orderNumber}`}
-                    className="ml-2 inline-flex items-center gap-1 rounded-xl border border-rose-300 bg-rose-50 px-3 py-2 text-xs font-bold text-rose-700 hover:bg-rose-100 disabled:opacity-50"
-                  >
-                    <Trash2 size={14} /> Delete
-                  </button>}
+                  <div className="flex min-w-24 flex-col items-stretch gap-1.5">
+                    <button
+                      disabled={busy}
+                      onClick={(e) => { e.stopPropagation(); update(order); }}
+                      className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-[#cbd9cd] bg-[#f2f7f2] px-3 py-2 text-xs font-bold text-[#1f4a35] transition hover:bg-[#e5f0e6] disabled:opacity-50"
+                    >
+                      <Pencil size={13} /> Update
+                    </button>
+                    {onDelete && <button
+                      disabled={busy || deleting}
+                      onClick={(e) => { e.stopPropagation(); setDeleteError(""); setDeleteCandidate(order); }}
+                      aria-label={`Delete order #${order.orderNumber}`}
+                      className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-bold text-rose-700 transition hover:bg-rose-100 disabled:opacity-50"
+                    >
+                      <Trash2 size={13} /> Delete
+                    </button>}
+                  </div>
                 </td>
               </tr>
             ))}

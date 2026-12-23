@@ -14,6 +14,7 @@
   "include": [
     "src/lib/email-templates/emailChrome.ts",
     "src/lib/email-templates/orderStatus.ts",
+    "src/lib/email-templates/delhiveryJobReport.ts",
     "src/lib/email-templates/orderConfirmation.ts"
   ]
 }

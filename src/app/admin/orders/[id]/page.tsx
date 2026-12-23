@@ -31,6 +31,10 @@ export default async function Page({ params }: Props) {
   if (!doc.exists) return <div className="p-6">Order not found.</div>;
   const order: any = doc.data();
   const shipment = await db.collection("shipments").doc(id).get().then((s: any) => (s.exists ? s.data() : null));
+  const lifecycleStatuses = new Set(["IN_TRANSIT", "OUT_FOR_DELIVERY", "DELIVERED", "CANCELLED"]);
+  const currentStatus = [order.status, order.fulfillmentStatus, order.fulfillment_status, shipment?.status, shipment?.shipmentStatus]
+    .map((value) => String(value || "").trim().toUpperCase())
+    .find((value) => lifecycleStatuses.has(value)) || "";
   const grandTotal = getOrderGrandTotal(order);
   const payment = getOrderPaymentSummary(order);
 
@@ -96,7 +100,7 @@ export default async function Page({ params }: Props) {
                 </div>
                 <div className="flex justify-between">
                   <dt className="text-sm text-gray-600">Fulfillment</dt>
-                  <dd className="font-medium">{order.fulfillmentStatus || order.fulfillment_status}</dd>
+                    <dd className="font-medium">{currentStatus || order.fulfillmentStatus || order.fulfillment_status || "Not set"}</dd>
                 </div>
                 <div className="flex justify-between">
                   <dt className="text-sm text-gray-600">Tracking</dt>
@@ -119,7 +123,16 @@ export default async function Page({ params }: Props) {
               customerName={
                 order.customer?.fullName || order.customerName || order.name || "Customer"
               }
-              currentStatus={order.fulfillmentStatus || order.fulfillment_status || order.status}
+                currentStatus={currentStatus}
+                statusEmails={{
+                  confirmation: order.emailStatus,
+                  processing: order.statusEmail_ORDER_PROCESSING?.status,
+                  inTransit: order.statusEmail_IN_TRANSIT?.status,
+                  outForDelivery: order.statusEmail_OUT_FOR_DELIVERY?.status,
+                  deliveryTomorrow: Object.entries(order).filter(([key]) => key.startsWith("statusEmail_DELIVERY_TOMORROW_")).sort(([a], [b]) => b.localeCompare(a)).map(([, value]: any) => value?.status).find(Boolean),
+                  delivered: order.statusEmail_DELIVERED?.status,
+                  cancelled: order.statusEmail_CANCELLED?.status,
+                }}
               codBalance={codMeta.balance}
               trackingNumber={order.awb || (order.tracking || [])[0]?.number}
             />
@@ -145,7 +158,7 @@ export default async function Page({ params }: Props) {
                   customerName={order.customer?.fullName || order.customerName || order.name}
                   createdAt={order.createdAt || order.processedAt || order.createdAt}
                   address={[(order.customer?.address || order.customer?.address1 || order.customer?.address_line1 || "").trim(), order.customer?.city, order.customer?.state || order.customer?.province, order.customer?.pincode || order.customer?.zip].filter(Boolean).join(", ")}
-                  fulfillmentStatus={order.fulfillmentStatus || order.fulfillment_status}
+                    fulfillmentStatus={currentStatus || order.fulfillmentStatus || order.fulfillment_status}
                   trackingNumber={(order.tracking || [])[0]?.number}
                 />
               </div>

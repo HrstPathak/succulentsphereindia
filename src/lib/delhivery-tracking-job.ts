@@ -28,7 +28,9 @@ type JobCounts = {
   returned: number;
   skippedNoAwb: number;
   missingAtCarrier: number;
+  missingAwbs: string[];
   lookupErrors: number;
+  lookupErrorDetails: string[];
   emailSent: number;
   emailSkipped: number;
   emailFailed: number;
@@ -342,7 +344,9 @@ export async function runDelhiveryTrackingJob() {
     returned: 0,
     skippedNoAwb: 0,
     missingAtCarrier: 0,
+    missingAwbs: [],
     lookupErrors: 0,
+    lookupErrorDetails: [],
     emailSent: 0,
     emailSkipped: 0,
     emailFailed: 0,
@@ -391,7 +395,10 @@ export async function runDelhiveryTrackingJob() {
     const results = await Promise.allSettled(groupList.map((group) => fetchDelhiveryTrackingEvents(group)));
     results.forEach((result) => {
       if (result.status === "fulfilled") for (const [awb, event] of result.value) fetched.set(awb, event);
-      else counts.lookupErrors += 1;
+      else {
+        counts.lookupErrors += 1;
+        counts.lookupErrorDetails.push(String(result.reason instanceof Error ? result.reason.message : result.reason).slice(0, 300));
+      }
     });
   }
 
@@ -401,6 +408,7 @@ export async function runDelhiveryTrackingJob() {
     const event = fetched.get(item.awb);
     if (!event) {
       counts.missingAtCarrier += 1;
+      counts.missingAwbs.push(item.awb);
       missingOrders.add(item.orderId);
       continue;
     }
@@ -426,5 +434,7 @@ export async function runDelhiveryTrackingJob() {
     await notifyOrderProcessing(item.orderId, item.order, item.awb, undefined, counts);
   }
 
+  counts.missingAwbs = [...new Set(counts.missingAwbs)];
+  counts.lookupErrorDetails = [...new Set(counts.lookupErrorDetails)];
   return { ...counts, completedAt: new Date().toISOString(), localDate: localDateKey() };
 }

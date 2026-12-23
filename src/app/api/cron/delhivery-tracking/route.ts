@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getFirebaseDb } from "@/lib/firebase-admin";
 import { invalidateAdminScopes } from "@/lib/admin-cache";
 import { runDelhiveryTrackingJob } from "@/lib/delhivery-tracking-job";
+import { sendDelhiveryJobReportEmail } from "@/lib/delhivery-job-report";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -31,6 +32,7 @@ export async function GET(request: Request) {
   const jobRef = db.collection("systemJobs").doc("delhiveryTrackingDaily");
   const today = istDateKey();
   const now = Date.now();
+  const startedAt = new Date(now).toISOString();
   const lock = await db.runTransaction(async (transaction) => {
     const snapshot = await transaction.get(jobRef);
     const current = snapshot.data() || {};
@@ -52,6 +54,7 @@ export async function GET(request: Request) {
   try {
     const result = await runDelhiveryTrackingJob();
     const partial = result.lookupErrors > 0 || result.missingAtCarrier > 0 || result.emailFailed > 0;
+    const reportState = partial ? "partial" : "completed";
     await jobRef.set({
       state: partial ? "partial" : "completed",
       lastRunAt: result.completedAt,
@@ -62,16 +65,56 @@ export async function GET(request: Request) {
       updatedAt: new Date().toISOString(),
     }, { merge: true });
     invalidateAdminScopes("orders");
-    return NextResponse.json({ ok: true, ...result, partial });
+    const adminReport = await sendDelhiveryJobReportEmail({
+      state: reportState,
+      localDate: today,
+      startedAt,
+      completedAt: result.completedAt,
+      summary: result,
+    });
+    const adminReportEmail = {
+      status: adminReport.sent ? "sent" : adminReport.skipped ? "skipped" : "failed",
+      recipient: "succulentsphere@gmail.com",
+      ...(adminReport.provider ? { provider: adminReport.provider } : {}),
+      ...(adminReport.providerId ? { providerId: adminReport.providerId } : {}),
+      ...(adminReport.reason ? { reason: adminReport.reason } : {}),
+      updatedAt: new Date().toISOString(),
+    };
+    await jobRef.set({ adminReportEmail }, { merge: true });
+    if (!adminReport.sent) console.error("[delhivery-tracking] admin report email was not sent:", adminReport.reason || "skipped");
+    return NextResponse.json({ ok: true, ...result, partial, adminReportEmail });
   } catch (error) {
+    const failedAt = new Date().toISOString();
+    const failure = String((error as Error).message || error).slice(0, 500);
     await jobRef.set({
       state: "failed",
-      lastRunAt: new Date().toISOString(),
-      lastError: String((error as Error).message || error).slice(0, 500),
+      lastRunAt: failedAt,
+      lastRunLocalDate: today,
+      lastError: failure,
       leaseUntil: "",
+      updatedAt: failedAt,
+    }, { merge: true }).catch((stateError) => {
+      console.error("[delhivery-tracking] could not persist failed job state:", stateError);
+    });
+    const adminReport = await sendDelhiveryJobReportEmail({
+      state: "failed",
+      localDate: today,
+      startedAt,
+      completedAt: failedAt,
+      error: failure,
+    });
+    const adminReportEmail = {
+      status: adminReport.sent ? "sent" : adminReport.skipped ? "skipped" : "failed",
+      recipient: "succulentsphere@gmail.com",
+      ...(adminReport.provider ? { provider: adminReport.provider } : {}),
+      ...(adminReport.providerId ? { providerId: adminReport.providerId } : {}),
+      ...(adminReport.reason ? { reason: adminReport.reason } : {}),
       updatedAt: new Date().toISOString(),
-    }, { merge: true });
+    };
+    await jobRef.set({ adminReportEmail }, { merge: true }).catch((reportStateError) => {
+      console.error("[delhivery-tracking] could not record admin report email result:", reportStateError);
+    });
     console.error("[delhivery-tracking] scheduled job failed:", error);
-    return NextResponse.json({ ok: false, error: "Delhivery tracking sync failed." }, { status: 500 });
+    return NextResponse.json({ ok: false, error: "Delhivery tracking sync failed.", adminReportEmail }, { status: 500 });
   }
 }

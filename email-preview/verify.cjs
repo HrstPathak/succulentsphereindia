@@ -22,6 +22,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 const { buildOrderStatusEmail } = require("./render/orderStatus.js");
+const { buildDelhiveryJobReportEmail } = require("./render/delhiveryJobReport.js");
 
 const STATUSES = ["ORDER_PROCESSING", "IN_TRANSIT", "OUT_FOR_DELIVERY", "DELIVERED", "CANCELLED", "DELIVERY_TOMORROW"];
 const MOVING = ["ORDER_PROCESSING", "IN_TRANSIT", "OUT_FOR_DELIVERY", "DELIVERY_TOMORROW"];
@@ -200,6 +201,37 @@ for (const status of ["DELIVERED", "CANCELLED"]) {
   const { html } = buildOrderStatusEmail({ ...base, status });
   check(`${status}: cta points at shop`, /collections\/all-succulents/.test(html));
 }
+
+const jobReport = buildDelhiveryJobReportEmail({
+  state: "partial",
+  localDate: "2026-12-23",
+  startedAt: "2026-12-23T04:30:00.000Z",
+  completedAt: "2026-12-23T04:31:00.000Z",
+  summary: {
+    scanned: 7,
+    changed: 3,
+    emailSent: 2,
+    emailSkipped: 1,
+    emailFailed: 0,
+    processingEmailsSent: 1,
+    etaEmailsSent: 0,
+    delivered: 1,
+    returned: 0,
+    missingAtCarrier: 1,
+    missingAwbs: ["51428210001455"],
+    lookupErrors: 0,
+    skippedNoAwb: 0,
+  },
+});
+const reportBody = markup(jobReport.html);
+const reportNesting = walkNesting(reportBody);
+check("job report: partial state in subject", /needs attention/i.test(jobReport.subject));
+check("job report: html and text present", reportBody.length > 1000 && jobReport.text.length > 300);
+check("job report: html tables balanced", count(reportBody, "<table") === count(reportBody, "</table>"));
+check("job report: html tags nest correctly", reportNesting.error === null, reportNesting.error);
+check("job report: order metrics rendered", /Orders checked/.test(reportBody) && /Customer emails sent/.test(reportBody));
+check("job report: missing AWB detail rendered", reportBody.includes("51428210001455") && jobReport.text.includes("51428210001455"));
+check("job report: no unresolved tokens", !/\{\{|\}\}/.test(jobReport.html));
 
 console.log(`\n${pass} checks passed, ${failures.length} failed`);
 if (failures.length) {

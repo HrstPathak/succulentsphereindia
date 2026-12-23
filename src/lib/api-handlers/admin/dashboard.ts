@@ -26,7 +26,18 @@ function mapProductRow(doc: FirebaseFirestore.QueryDocumentSnapshot) {
 }
 function mapOrderRow(doc: FirebaseFirestore.QueryDocumentSnapshot) {
   const data = doc.data(); const customer = data.customer || {};
-  return { id: doc.id, orderNumber: number(data.orderNumber), customerName: string(customer.fullName, string(data.customerName, "Customer")), email: string(data.emailLower, string(customer.email)), total: getOrderGrandTotal(data), paymentMode: string(data.paymentMode), financialStatus: string(data.financialStatus, "PENDING"), fulfillmentStatus: string(data.fulfillmentStatus, "UNFULFILLED"), createdAt: string(data.createdAt || data.processedAt), emailStatus: string(data.emailStatus, "pending"), itemCount: Array.isArray(data.lineItems) ? data.lineItems.length : 0, tracking: Array.isArray(data.tracking) ? data.tracking : [] };
+  const deliveryStatuses = new Set(["IN_TRANSIT", "OUT_FOR_DELIVERY", "DELIVERED", "CANCELLED"]);
+  const statusCandidates = [data.status, data.fulfillmentStatus, data.fulfillment_status]
+    .map((value) => string(value).trim().toUpperCase());
+  const fulfillmentStatus = statusCandidates.find((value) => deliveryStatuses.has(value))
+    || string(data.fulfillmentStatus || data.fulfillment_status || data.status, "UNFULFILLED");
+  const milestoneEmail = (key: string) => {
+    const value = data[`statusEmail_${key}`];
+    return typeof value === "string" ? value : string(value?.status, "not_sent");
+  };
+  const etaEmails = Object.entries(data).filter(([key]) => key.startsWith("statusEmail_DELIVERY_TOMORROW_"));
+  const latestEtaEmail = etaEmails.sort(([a], [b]) => b.localeCompare(a))[0]?.[1];
+  return { id: doc.id, orderNumber: number(data.orderNumber), customerName: string(customer.fullName, string(data.customerName, "Customer")), email: string(data.emailLower, string(customer.email)), total: getOrderGrandTotal(data), paymentMode: string(data.paymentMode), financialStatus: string(data.financialStatus, "PENDING"), fulfillmentStatus, createdAt: string(data.createdAt || data.processedAt), emailStatus: string(data.emailStatus, "pending"), statusEmails: { processing: milestoneEmail("ORDER_PROCESSING"), inTransit: milestoneEmail("IN_TRANSIT"), outForDelivery: milestoneEmail("OUT_FOR_DELIVERY"), delivered: milestoneEmail("DELIVERED"), cancelled: milestoneEmail("CANCELLED"), deliveryTomorrow: typeof latestEtaEmail === "string" ? latestEtaEmail : string(latestEtaEmail?.status, "not_sent") }, itemCount: Array.isArray(data.lineItems) ? data.lineItems.length : 0, tracking: Array.isArray(data.tracking) ? data.tracking : [] };
 }
 function mapCustomerRow(doc: FirebaseFirestore.QueryDocumentSnapshot) {
   const data = doc.data();
