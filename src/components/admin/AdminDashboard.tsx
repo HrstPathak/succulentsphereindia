@@ -8,6 +8,7 @@ import {
   Check,
   ChevronRight,
   CircleDollarSign,
+  CircleX,
   ClipboardList,
   CreditCard,
   ExternalLink,
@@ -1244,15 +1245,19 @@ function Products({
                   </span>
                 </td>
                 <td className="p-4">
-                  <Status
-                    tone={
-                      item.available && item.status === "active"
-                        ? "green"
-                        : "stone"
-                    }
-                  >
-                    {item.status}
-                  </Status>
+                  {item.status.toLowerCase() === "sold out" || (item.status.toLowerCase() === "active" && (!item.available || item.inventoryQuantity <= 0)) ? (
+                    <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-rose-200 bg-rose-50 px-3 py-1.5 text-[10px] font-bold uppercase tracking-wide text-rose-700">
+                      <CircleX className="size-3.5" aria-hidden="true" />
+                      Sold out
+                    </span>
+                  ) : item.status.toLowerCase() === "active" && item.available && item.inventoryQuantity > 0 ? (
+                    <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-[10px] font-bold uppercase tracking-wide text-emerald-800">
+                      <span aria-hidden="true" className="size-1.5 rounded-full bg-emerald-500" />
+                      Active
+                    </span>
+                  ) : (
+                    <Status tone="stone">{item.status}</Status>
+                  )}
                 </td>
                 <td className="p-4 text-xs text-[#718076]">
                   {item.tags.join(", ") || "—"}
