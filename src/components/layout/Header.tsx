@@ -373,7 +373,7 @@ export default function Header() {
             <div className="absolute top-0 left-0 right-0 bg-white dark:bg-[#071018] p-4 transform transition-transform duration-300" style={{ transform: "translateY(0)" }}>
               <div className="flex-1 flex items-center gap-2">
                 <div className="flex-1">
-                  <SearchBar />
+                  <SearchBar onNavigate={() => setMobileSearchOpen(false)} />
                 </div>
                 <button className="p-2 flex-shrink-0" aria-label="Close search" onClick={() => setMobileSearchOpen(false)}>
                   <X size={22} strokeWidth={2} />

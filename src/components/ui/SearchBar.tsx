@@ -18,7 +18,7 @@ type Result = {
   imageAlt?: string | null;
 };
 
-export default function SearchBar() {
+export default function SearchBar({ onNavigate }: { onNavigate?: () => void }) {
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<Result[]>([]);
   const [loading, setLoading] = useState(false);
@@ -120,6 +120,8 @@ export default function SearchBar() {
       return;
     }
     if (event.key === "Enter" && active >= 0 && results[active]) {
+      setOpen(false);
+      onNavigate?.();
       window.location.href = `/products/${results[active].handle}`;
       return;
     }
@@ -221,7 +223,14 @@ export default function SearchBar() {
                   );
 
                 return (
-                  <Link key={result.id} href={`/products/${result.handle}`} onClick={() => setOpen(false)}>
+                  <Link
+                    key={result.id}
+                    href={`/products/${result.handle}`}
+                    onClick={() => {
+                      setOpen(false);
+                      onNavigate?.();
+                    }}
+                  >
                     <div
                       role="option"
                       aria-selected={active === idx}
