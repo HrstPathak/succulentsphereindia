@@ -11,7 +11,7 @@ export const runtime = "nodejs";
 let _cachedCsv: string | null = null;
 let _cachedAt = 0;
 let _cachedSiteUrl = "";
-const CACHE_TTL_SECONDS = 60 * 60; // 1 hour
+const CACHE_TTL_SECONDS = 5 * 60; // 5 minutes
 const REDIS_KEY = "meta:catalog:csv:v2";
 // Meta accepts up to 20 supplementary product images in one field.
 const MAX_ADDITIONAL_IMAGES = 20;
