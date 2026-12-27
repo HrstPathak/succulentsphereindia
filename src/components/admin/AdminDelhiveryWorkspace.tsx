@@ -104,6 +104,7 @@ export default function AdminDelhiveryWorkspace({ adminEmail }: { adminEmail: st
   const [locationNote, setLocationNote] = useState("");
   const [lookingUp, setLookingUp] = useState(false);
   const [stored, setStored] = useState<StoredOrder[]>([]);
+  const [storedLimit, setStoredLimit] = useState("25");
   const [storedLoading, setStoredLoading] = useState(true);
   const [storedError, setStoredError] = useState("");
   const [duplicatingId, setDuplicatingId] = useState<string | null>(null);
@@ -129,9 +130,12 @@ export default function AdminDelhiveryWorkspace({ adminEmail }: { adminEmail: st
     setStoredLoading(true);
     setStoredError("");
     try {
-      const response = await fetch("/api/admin/delhivery/manual-order?limit=25", {
-        cache: "no-store",
-      });
+      const response = await fetch(
+        `/api/admin/delhivery/manual-order?limit=${encodeURIComponent(storedLimit)}`,
+        {
+          cache: "no-store",
+        },
+      );
       const payload = await response.json().catch(() => null);
       if (!response.ok || !payload?.ok) {
         throw new Error(payload?.error || "Unable to load recent orders.");
@@ -142,7 +146,7 @@ export default function AdminDelhiveryWorkspace({ adminEmail }: { adminEmail: st
     } finally {
       setStoredLoading(false);
     }
-  }, []);
+  }, [storedLimit]);
 
   useEffect(() => {
     void loadStored();
@@ -775,18 +779,34 @@ export default function AdminDelhiveryWorkspace({ adminEmail }: { adminEmail: st
                 {stored.length}
               </span>
             </div>
-            <button
-              type="button"
-              onClick={() => void loadStored()}
-              disabled={storedLoading}
-              className="inline-flex items-center gap-1.5 rounded-full border border-[#dde5dd] px-3 py-1.5 text-xs font-semibold text-[#5a6b5d] transition hover:bg-[#f4f7f4] disabled:opacity-50"
-            >
-              <RotateCcw
-                className={`size-3.5 ${storedLoading ? "animate-spin" : ""}`}
-                aria-hidden="true"
-              />
-              Refresh
-            </button>
+            <div className="flex items-center gap-2">
+              <label className="flex items-center gap-2 text-xs font-semibold text-[#5a6b5d]">
+                Show
+                <select
+                  value={storedLimit}
+                  onChange={(event) => setStoredLimit(event.target.value)}
+                  aria-label="Number of recent orders to show"
+                  className="rounded-full border border-[#dde5dd] bg-white px-3 py-1.5 text-xs font-semibold text-[#31533e] outline-none focus:border-[#1f4a35] focus:ring-2 focus:ring-[#1f4a35]/10"
+                >
+                  <option value="25">25</option>
+                  <option value="50">50</option>
+                  <option value="100">100</option>
+                  <option value="all">All</option>
+                </select>
+              </label>
+              <button
+                type="button"
+                onClick={() => void loadStored()}
+                disabled={storedLoading}
+                className="inline-flex items-center gap-1.5 rounded-full border border-[#dde5dd] px-3 py-1.5 text-xs font-semibold text-[#5a6b5d] transition hover:bg-[#f4f7f4] disabled:opacity-50"
+              >
+                <RotateCcw
+                  className={`size-3.5 ${storedLoading ? "animate-spin" : ""}`}
+                  aria-hidden="true"
+                />
+                Refresh
+              </button>
+            </div>
           </div>
           <p className="mt-1.5 text-xs text-[#8a9a8c]">
             Saved in Firestore under <code>manualOrders</code>. This list stays after

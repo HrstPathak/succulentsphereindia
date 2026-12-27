@@ -177,16 +177,14 @@ export async function GET(req: Request) {
   try {
     await requireAdmin();
     const params = new URL(req.url).searchParams;
-    const limit = Math.min(
-      100,
-      Math.max(1, Number(params.get("limit") || 20) || 20),
-    );
+    const requestedLimit = String(params.get("limit") || "20").trim().toLowerCase();
+    const showAll = requestedLimit === "all";
+    const limit = Math.min(100, Math.max(1, Number(requestedLimit) || 20));
 
-    const snapshot = await getFirebaseDb()
+    const query = getFirebaseDb()
       .collection("manualOrders")
-      .orderBy("createdAt", "desc")
-      .limit(limit)
-      .get();
+      .orderBy("createdAt", "desc");
+    const snapshot = showAll ? await query.get() : await query.limit(limit).get();
 
     const orders = snapshot.docs.map((doc) => {
       const data = doc.data() || {};
