@@ -18,6 +18,8 @@ type Result = {
   imageAlt?: string | null;
 };
 
+type CachedResults = { results: Result[]; cachedAt: number };
+
 export default function SearchBar({ onNavigate }: { onNavigate?: () => void }) {
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<Result[]>([]);
@@ -26,11 +28,15 @@ export default function SearchBar({ onNavigate }: { onNavigate?: () => void }) {
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(-1);
   const controllerRef = useRef<AbortController | null>(null);
+  const searchRequestIdRef = useRef(0);
   const inputRef = useRef<HTMLInputElement | null>(null);
-  const cacheRef = useRef<Record<string, Result[]>>({});
+  const cacheRef = useRef<Record<string, CachedResults>>({});
 
   const doSearch = useCallback(
     async (rawQuery: string) => {
+      const requestId = ++searchRequestIdRef.current;
+      controllerRef.current?.abort();
+      controllerRef.current = null;
       const normalizedQuery = rawQuery.trim().toLowerCase();
       if (normalizedQuery.length < 2) {
         setResults([]);
@@ -41,16 +47,18 @@ export default function SearchBar({ onNavigate }: { onNavigate?: () => void }) {
 
       const cacheKey = normalizedQuery;
 
-      if (cacheRef.current[cacheKey]) {
-        setResults(cacheRef.current[cacheKey]);
+      const cached = cacheRef.current[cacheKey];
+      if (cached && Date.now() - cached.cachedAt < 30_000) {
+        if (requestId !== searchRequestIdRef.current) return;
+        setResults(cached.results);
         setError(null);
         setLoading(false);
         return;
       }
+      delete cacheRef.current[cacheKey];
 
       setLoading(true);
       setError(null);
-      controllerRef.current?.abort();
       const controller = new AbortController();
       controllerRef.current = controller;
 
@@ -59,24 +67,25 @@ export default function SearchBar({ onNavigate }: { onNavigate?: () => void }) {
 
         const response = await fetch(`/api/search?${params.toString()}`, { signal: controller.signal });
         const payload = await response.json().catch(() => ({}));
+        if (requestId !== searchRequestIdRef.current) return;
         if (!response.ok) {
           throw new Error(String(payload?.error || "Search failed"));
         }
 
         const nextResults = Array.isArray(payload?.results) ? payload.results : [];
         if (nextResults.length > 0) {
-          cacheRef.current[cacheKey] = nextResults;
+          cacheRef.current[cacheKey] = { results: nextResults, cachedAt: Date.now() };
         } else {
           delete cacheRef.current[cacheKey];
         }
         setResults(nextResults);
       } catch (err) {
-        if ((err as Error).name !== "AbortError") {
+        if (requestId === searchRequestIdRef.current && (err as Error).name !== "AbortError") {
           setError((err as Error).message || "Search failed");
           setResults([]);
         }
       } finally {
-        setLoading(false);
+        if (requestId === searchRequestIdRef.current) setLoading(false);
       }
     },
     []
@@ -153,7 +162,13 @@ export default function SearchBar({ onNavigate }: { onNavigate?: () => void }) {
           placeholder="Search plants, succulents..."
           value={query}
           onChange={(event) => {
+            searchRequestIdRef.current += 1;
+            controllerRef.current?.abort();
+            controllerRef.current = null;
             setQuery(event.target.value);
+            setResults([]);
+            setError(null);
+            setLoading(false);
             setActive(-1);
           }}
           onKeyDown={onKeyDown}

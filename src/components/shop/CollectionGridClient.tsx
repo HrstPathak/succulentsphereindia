@@ -90,6 +90,7 @@ export default function CollectionGridClient({
   const loadingTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const activeRequestIdRef = useRef(0);
   const appendNextPageRef = useRef(false);
+  const loadMoreSentinelRef = useRef<HTMLDivElement | null>(null);
   const { filters, setFilters } = useFilters();
   const { searchParams, setQueryParams } = useUrlQueryParams();
 
@@ -522,6 +523,21 @@ export default function CollectionGridClient({
     }
   }, [currentPage, doSearch, filters, loadMoreError, loading, loadingMore, resolvedTotalPages, sort, syncUrlState]);
 
+  useEffect(() => {
+    const sentinel = loadMoreSentinelRef.current;
+    if (!sentinel || currentPage >= resolvedTotalPages || loadMoreError) return;
+
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) handleLoadMore();
+      },
+      { rootMargin: "250px 0px" }
+    );
+
+    observer.observe(sentinel);
+    return () => observer.disconnect();
+  }, [currentPage, handleLoadMore, loadMoreError, resolvedTotalPages]);
+
   // Delayed skeleton trigger: only show shimmer if loading persists.
   // Fast (<350ms) filter/sort/page changes render instantly with no flash;
   // slow fetches flip showSkeleton=true so user sees placeholders.
@@ -622,20 +638,22 @@ export default function CollectionGridClient({
       )}
 
       {(currentPage < resolvedTotalPages || loadingMore || loadMoreError) && (
-        <div className="mt-2 mb-8 flex flex-col items-center gap-2 sm:hidden">
-          <button
-            type="button"
-            onClick={handleLoadMore}
-            disabled={loading || loadingMore}
-            aria-busy={loadingMore}
-            className="min-h-11 min-w-48 rounded-lg bg-[linear-gradient(45deg,#047857,#059669)] px-6 py-3 text-sm font-semibold text-[var(--color-bg)] shadow-[0_8px_18px_rgba(52,78,65,0.2)] transition-all hover:shadow-[0_14px_26px_rgba(52,78,65,0.26)] active:scale-[0.98] disabled:cursor-wait disabled:opacity-70"
-          >
-            {loadingMore ? "Loading products…" : loadMoreError ? "Try again" : "Load more products"}
-          </button>
+        <div
+          ref={loadMoreSentinelRef}
+          className="mt-2 mb-8 flex min-h-12 flex-col items-center justify-center gap-2"
+          aria-live="polite"
+          aria-busy={loadingMore}
+        >
+          {loadingMore && <p className="text-sm text-[var(--auth-muted)]">Loading more products…</p>}
           {loadMoreError && (
-            <p className="text-sm text-[var(--auth-muted)]" role="status">
-              Couldn&apos;t load more products. Please try again.
-            </p>
+            <>
+              <p className="text-sm text-[var(--auth-muted)]" role="status">
+                Couldn&apos;t load more products. Please try again.
+              </p>
+              <button type="button" onClick={handleLoadMore} className="text-sm font-semibold text-emerald-700 underline">
+                Try again
+              </button>
+            </>
           )}
         </div>
       )}

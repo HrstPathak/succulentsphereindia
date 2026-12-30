@@ -121,7 +121,13 @@ function includesQuery(item: any, query: string) {
       item?.title || "",
       item?.handle || "",
       item?.type || item?.productType || "",
+      item?.description || "",
       ...(Array.isArray(item?.tags) ? item.tags : []),
+      ...(Array.isArray(item?.collections)
+        ? item.collections.map((collection: any) =>
+            typeof collection === "string" ? collection : collection?.node?.handle || collection?.handle || ""
+          )
+        : []),
     ].join(" ")
   );
 
@@ -188,10 +194,8 @@ export async function GET(req: Request) {
   const { sortKey, reverse } = toSortConfig(sort);
 
   const buildMockResults = () => {
-    const ql = q.toLowerCase();
     let results: any[] = mockProducts
-      .filter((p) => p.title.toLowerCase().includes(ql) || (p.handle || "").toLowerCase().includes(ql))
-      .slice(0, safeLimit);
+      .filter((p) => includesQuery(p, q));
 
     if (plantTypes.length > 0) {
       const normalized = plantTypes.map((t) => t.toLowerCase());
@@ -311,9 +315,8 @@ export async function GET(req: Request) {
           const first = Math.min(250, safeOffset + safeLimit);
           const searched = await fetchProductsByQuery(searchQuery, { first, sortKey, reverse });
           const mapped = (searched?.edges || []).map((e: any) => mapProductResult(e.node));
-          if (mapped.length > 0) {
-            results = mapped;
-          } else {
+          results = mapped.filter((item: any) => includesQuery(item, q));
+          if (results.length === 0) {
             const fallbackList = await fetchAllProductsList({ sortKey, reverse });
             results = fallbackList
               .map((item: any) => mapProductResult(item))
