@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { fetchAllProductsList, fetchProductsByQuery } from "../../../lib/commerce";
+import { fetchAllProductsList } from "../../../lib/commerce";
 import { mockProducts } from "../../../data/mockProducts";
 import {
   inferFilterCareLevel,
@@ -30,10 +30,6 @@ function parseOptionalNumber(value: string | null, fallback: number) {
   if (!trimmed) return fallback;
   const parsed = Number(trimmed);
   return Number.isFinite(parsed) ? parsed : fallback;
-}
-
-function escapeSearchValue(value: string): string {
-  return `"${value.replace(/"/g, '\\"')}"`;
 }
 
 function toSortConfig(sort: string) {
@@ -179,18 +175,6 @@ export async function GET(req: Request) {
   const safeLimit = Number.isFinite(limit) ? Math.max(1, Math.min(limit, 50)) : 6;
   const safeOffset = Number.isFinite(Number(offsetParam)) ? Math.max(0, Number(offsetParam)) : 0;
 
-  const searchTerms: string[] = [];
-  if (q) searchTerms.push(q);
-
-  if (plantTypes.length > 0) {
-    searchTerms.push(`(${plantTypes.map((t) => `product_type:${escapeSearchValue(t)}`).join(" OR ")})`);
-  }
-
-  if (inStockOnly) {
-    searchTerms.push("available_for_sale:true");
-  }
-
-  const searchQuery = searchTerms.join(" AND ");
   const { sortKey, reverse } = toSortConfig(sort);
 
   const buildMockResults = () => {
@@ -311,20 +295,10 @@ export async function GET(req: Request) {
       };
 
       try {
-        if (hasSearchTerm) {
-          const first = Math.min(250, safeOffset + safeLimit);
-          const searched = await fetchProductsByQuery(searchQuery, { first, sortKey, reverse });
-          const mapped = (searched?.edges || []).map((e: any) => mapProductResult(e.node));
-          results = mapped.filter((item: any) => includesQuery(item, q));
-          if (results.length === 0) {
-            const fallbackList = await fetchAllProductsList({ sortKey, reverse });
-            results = fallbackList
-              .map((item: any) => mapProductResult(item))
-              .filter((item: any) => includesQuery(item, q));
-          }
-        } else {
-          results = (await fetchAllProductsList({ sortKey, reverse })).map((p: any) => mapProductResult(p));
-        }
+        const catalog = await fetchAllProductsList({ sortKey, reverse });
+        results = catalog
+          .map((item: any) => mapProductResult(item))
+          .filter((item: any) => (hasSearchTerm ? includesQuery(item, q) : true));
       } catch {
         const fallback = await fetchAllProductsList({ sortKey, reverse });
         results = fallback
