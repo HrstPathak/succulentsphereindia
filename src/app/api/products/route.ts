@@ -8,10 +8,10 @@ import {
   productMatchesCollection,
   resolveCollectionHandle,
 } from "../../../lib/productFilters";
-import { normalizeCatalogSortValue, toCatalogApiSortValue } from "@/lib/catalogQueryParams";
+import { DEFAULT_CATALOG_PAGE_SIZE, normalizeCatalogSortValue, toCatalogApiSortValue } from "@/lib/catalogQueryParams";
 import { parseCatalogChips, productMatchesCatalogChips } from "@/lib/catalogChips";
 
-const DEFAULT_LIMIT = 20;
+const DEFAULT_LIMIT = DEFAULT_CATALOG_PAGE_SIZE;
 const MAX_LIMIT = 50;
 function normalizeTag(value: string) {
   return value.trim().toLowerCase().replace(/[-_]+/g, " ").replace(/\s+/g, " ");

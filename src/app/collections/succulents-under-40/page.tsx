@@ -4,11 +4,11 @@ import TrustBar from "../../../components/TrustBar";
 import CollectionGridClient from "../../../components/shop/CollectionGridClient";
 import RecentlyViewedProducts from "../../../components/shop/RecentlyViewedProducts";
 import { getRequestOrigin } from "@/lib/request-origin";
-import { buildCatalogApiSearchParams, parseCatalogQueryState } from "@/lib/catalogQueryParams";
+import { DEFAULT_CATALOG_PAGE_SIZE, buildCatalogApiSearchParams, parseCatalogQueryState } from "@/lib/catalogQueryParams";
 
 export const revalidate = 300;
 
-const PAGE_SIZE = 20;
+const PAGE_SIZE = DEFAULT_CATALOG_PAGE_SIZE;
 const BASE_PATH = "/collections/succulents-under-40";
 const MAX_PRICE = 39;
 const DEFAULT_SORT = "low-to-high" as const;

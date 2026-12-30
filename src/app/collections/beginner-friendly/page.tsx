@@ -7,11 +7,11 @@ import RecentlyViewedProducts from "../../../components/shop/RecentlyViewedProdu
 import CategoryGrid from "../../../components/home/CategoryGrid";
 import { getRequestOrigin } from "@/lib/request-origin";
 import { buildListingOfferStructuredData } from "@/lib/structured-data";
-import { buildCatalogApiSearchParams, parseCatalogQueryState } from "@/lib/catalogQueryParams";
+import { DEFAULT_CATALOG_PAGE_SIZE, buildCatalogApiSearchParams, parseCatalogQueryState } from "@/lib/catalogQueryParams";
 
 export const revalidate = 300;
 
-const PAGE_SIZE = 20;
+const PAGE_SIZE = DEFAULT_CATALOG_PAGE_SIZE;
 const BASE_PATH = "/collections/beginner-friendly";
 const REQUIRED_TAG = "Beginner";
 type ListingSearchParams = Record<string, string | string[] | undefined>;

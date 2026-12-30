@@ -14,6 +14,7 @@ import { useUrlQueryParams } from "@/hooks/useUrlQueryParams";
 import { cachedJson } from "@/lib/cachedFetch";
 import {
   DEFAULT_CATALOG_SORT,
+  DEFAULT_CATALOG_PAGE_SIZE,
   buildCatalogApiSearchParams,
   buildCatalogBrowserSearchParams,
   normalizeCatalogFilters,
@@ -60,7 +61,7 @@ export default function CollectionGridClient({
   resetFiltersOnMount: _resetFiltersOnMount = false,
   page = 1,
   totalPages = 1,
-  pageSize = 20,
+  pageSize = DEFAULT_CATALOG_PAGE_SIZE,
   defaultSort = DEFAULT_CATALOG_SORT,
 }: {
   products: Product[];

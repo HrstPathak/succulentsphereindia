@@ -2,6 +2,7 @@ import { resolveCollectionHandle } from "@/lib/productFilters";
 import { CATALOG_CHIPS_PARAM, parseCatalogChips } from "@/lib/catalogChips";
 
 export const DEFAULT_CATALOG_SORT = "featured" as const;
+export const DEFAULT_CATALOG_PAGE_SIZE = 24;
 
 export const CATALOG_SORT_OPTIONS = [
   DEFAULT_CATALOG_SORT,
@@ -248,7 +249,7 @@ export function buildCatalogApiSearchParams(options: BuildCatalogApiSearchParams
   const normalizedBaseCollections = (options.baseCollections || [])
     .map((value) => resolveCollectionHandle(value))
     .filter(Boolean);
-  const pageSize = Math.max(1, options.pageSize || 20);
+  const pageSize = Math.max(1, options.pageSize || DEFAULT_CATALOG_PAGE_SIZE);
   const page = Math.max(1, options.page || 1);
 
   params.set("limit", String(pageSize));
