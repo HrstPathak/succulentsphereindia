@@ -82,10 +82,13 @@ export default function CollectionGridClient({
   const [displayProducts, setDisplayProducts] = useState<Product[]>(products);
   const [resolvedTotalPages, setResolvedTotalPages] = useState(Math.max(1, totalPages));
   const [loading, setLoading] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [loadMoreError, setLoadMoreError] = useState(false);
   const [facets, setFacets] = useState<FilterFacets>(DEFAULT_FACETS);
   const [queryStateReady, setQueryStateReady] = useState(false);
   const loadingTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const activeRequestIdRef = useRef(0);
+  const appendNextPageRef = useRef(false);
   const { filters, setFilters } = useFilters();
   const { searchParams, setQueryParams } = useUrlQueryParams();
 
@@ -348,6 +351,12 @@ export default function CollectionGridClient({
   const doSearch = useCallback(async () => {
     const requestId = ++activeRequestIdRef.current;
     const requestedPage = currentPage;
+    const appendPage = appendNextPageRef.current;
+    appendNextPageRef.current = false;
+    if (!appendPage) {
+      setLoadingMore(false);
+      setLoadMoreError(false);
+    }
     if (loadingTimerRef.current) clearTimeout(loadingTimerRef.current);
 
     loadingTimerRef.current = setTimeout(() => {
@@ -377,12 +386,24 @@ export default function CollectionGridClient({
       if (requestedPage !== currentPageRef.current) return;
 
       setResolvedTotalPages(Math.max(1, Number(json?.pagination?.totalPages) || 1));
-      setDisplayProducts(mapProducts(json.results));
+      const nextProducts = mapProducts(json.results);
+      if (appendPage) {
+        setDisplayProducts((current) => {
+          const existingIds = new Set(current.map((product) => product.id));
+          return [...current, ...nextProducts.filter((product) => !existingIds.has(product.id))];
+        });
+      } else {
+        setDisplayProducts(nextProducts);
+      }
     } catch {
       if (requestId !== activeRequestIdRef.current) return;
       if (requestedPage !== currentPageRef.current) return;
-      setDisplayProducts(normalizedProducts);
-      setResolvedTotalPages(Math.max(1, totalPages));
+      if (appendPage) {
+        setLoadMoreError(true);
+      } else {
+        setDisplayProducts(normalizedProducts);
+        setResolvedTotalPages(Math.max(1, totalPages));
+      }
     } finally {
       if (requestId === activeRequestIdRef.current) {
         if (loadingTimerRef.current) {
@@ -390,6 +411,7 @@ export default function CollectionGridClient({
           loadingTimerRef.current = null;
         }
         setLoading(false);
+        if (appendPage) setLoadingMore(false);
       }
     }
   }, [
@@ -481,10 +503,36 @@ export default function CollectionGridClient({
     [filters, setFilters, sort, syncUrlState]
   );
 
+  const handleLoadMore = useCallback(() => {
+    if (loading || loadingMore) return;
+    appendNextPageRef.current = true;
+    setLoadingMore(true);
+    setLoadMoreError(false);
+
+    // A retry uses the same page already represented in the URL. A new load
+    // advances the URL so the visible products remain linkable and restorable.
+    if (loadMoreError) {
+      void doSearch();
+    } else if (currentPage < resolvedTotalPages) {
+      syncUrlState(sort, filters, currentPage + 1);
+    } else {
+      appendNextPageRef.current = false;
+      setLoadingMore(false);
+    }
+  }, [currentPage, doSearch, filters, loadMoreError, loading, loadingMore, resolvedTotalPages, sort, syncUrlState]);
+
   // Delayed skeleton trigger: only show shimmer if loading persists.
   // Fast (<350ms) filter/sort/page changes render instantly with no flash;
   // slow fetches flip showSkeleton=true so user sees placeholders.
   useEffect(() => {
+    if (loadingMore) {
+      if (loadingTimerRef.current) {
+        clearTimeout(loadingTimerRef.current);
+        loadingTimerRef.current = null;
+      }
+      setShowSkeleton(false);
+      return;
+    }
     if (!loading) {
       if (loadingTimerRef.current) {
         clearTimeout(loadingTimerRef.current);
@@ -505,7 +553,7 @@ export default function CollectionGridClient({
         loadingTimerRef.current = null;
       }
     };
-  }, [loading, SKELETON_DELAY_MS]);
+  }, [loading, loadingMore, SKELETON_DELAY_MS]);
 
   const skeletonCards = useMemo(
     () => Array.from({ length: SKELETON_COUNT }, (_, i) => i),
@@ -572,7 +620,27 @@ export default function CollectionGridClient({
       </div>
       )}
 
-      <Pagination page={currentPage} total={Math.max(1, resolvedTotalPages)} queryString={paginationQueryString} />
+      {(currentPage < resolvedTotalPages || loadingMore || loadMoreError) && (
+        <div className="mt-2 mb-8 flex flex-col items-center gap-2 sm:hidden">
+          <button
+            type="button"
+            onClick={handleLoadMore}
+            disabled={loading || loadingMore}
+            aria-busy={loadingMore}
+            className="min-h-11 min-w-48 rounded-lg bg-[linear-gradient(45deg,#047857,#059669)] px-6 py-3 text-sm font-semibold text-[var(--color-bg)] shadow-[0_8px_18px_rgba(52,78,65,0.2)] transition-all hover:shadow-[0_14px_26px_rgba(52,78,65,0.26)] active:scale-[0.98] disabled:cursor-wait disabled:opacity-70"
+          >
+            {loadingMore ? "Loading products…" : loadMoreError ? "Try again" : "Load more products"}
+          </button>
+          {loadMoreError && (
+            <p className="text-sm text-[var(--auth-muted)]" role="status">
+              Couldn&apos;t load more products. Please try again.
+            </p>
+          )}
+        </div>
+      )}
+      <div className="hidden sm:block">
+        <Pagination page={currentPage} total={Math.max(1, resolvedTotalPages)} queryString={paginationQueryString} />
+      </div>
     </>
   );
 }
