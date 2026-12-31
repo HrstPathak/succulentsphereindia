@@ -85,12 +85,14 @@ export default function CollectionGridClient({
   const [loading, setLoading] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
   const [loadMoreError, setLoadMoreError] = useState(false);
+  const [restoringInitialPages, setRestoringInitialPages] = useState(false);
   const [facets, setFacets] = useState<FilterFacets>(DEFAULT_FACETS);
   const [queryStateReady, setQueryStateReady] = useState(false);
   const loadingTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const activeRequestIdRef = useRef(0);
   const appendNextPageRef = useRef(false);
   const loadMoreSentinelRef = useRef<HTMLDivElement | null>(null);
+  const initialRestoreKeyRef = useRef<string | null>(null);
   const { filters, setFilters } = useFilters();
   const { searchParams, setQueryParams } = useUrlQueryParams();
 
@@ -429,20 +431,6 @@ export default function CollectionGridClient({
     totalPages,
   ]);
 
-  const isDefaultState = useMemo(() => {
-    return (
-      sort === defaultSort &&
-      !filters.plantType.length &&
-      !filters.careLevel.length &&
-      !filters.potSize.length &&
-      !filters.potMaterial.length &&
-      !(filters.chips || []).length &&
-      !filters.availability &&
-      filters.priceRange.min === effectivePriceRangeBounds.min &&
-      filters.priceRange.max === effectivePriceRangeBounds.max
-    );
-  }, [defaultSort, effectivePriceRangeBounds.max, effectivePriceRangeBounds.min, filters, sort]);
-
   // `products` is whatever the server rendered for the URL this page was opened
   // with, and chip/filter changes only rewrite history via replaceState (no RSC
   // refetch), so the prop never changes while the component is mounted. Remember
@@ -460,14 +448,89 @@ export default function CollectionGridClient({
   useEffect(() => {
     if (!queryStateReady) return;
 
-    if (isDefaultState && currentPage === page && urlMatchesServerRender) {
+    // Infinite scroll stores the last appended page in the URL. On mobile, a
+    // direct visit or refresh of that URL must rebuild the earlier pages too;
+    // desktop pagination continues to render only the requested page.
+    if (currentPage === page && urlMatchesServerRender) {
       setDisplayProducts(normalizedProducts);
       setResolvedTotalPages(Math.max(1, totalPages));
-      return;
+      if (currentPage <= 1 || currentPage > totalPages || !window.matchMedia("(max-width: 639px)").matches) {
+        setRestoringInitialPages(false);
+        return;
+      }
+
+      const restoreKey = `${searchParams.toString()}|${scopedCollection}|${requiredTag || ""}`;
+      if (initialRestoreKeyRef.current === restoreKey) return;
+      initialRestoreKeyRef.current = restoreKey;
+      setRestoringInitialPages(true);
+      let active = true;
+
+      const restoreEarlierPages = async () => {
+        try {
+          const earlierPages: Product[][] = [];
+          for (let firstPage = 1; firstPage < currentPage; firstPage += 4) {
+            const pageNumbers = Array.from(
+              { length: Math.min(4, currentPage - firstPage) },
+              (_, index) => firstPage + index
+            );
+            const pageBatch = await Promise.all(pageNumbers.map(async (restorePage) => {
+              const params = buildCatalogApiSearchParams({
+                sort,
+                filters,
+                page: restorePage,
+                pageSize,
+                scopedCollection,
+                baseCollections: normalizedBaseCollections,
+                requiredTag,
+                enforcedPriceRange: normalizedEnforcedPriceRange,
+              });
+              const json = await cachedJson<any>(`/api/products?${params.toString()}`, { ttlMs: 60_000 });
+              return mapProducts(json?.results);
+            }));
+            earlierPages.push(...pageBatch);
+          }
+          if (!active) return;
+
+          const restoredProducts = [...earlierPages.flat(), ...normalizedProducts];
+          const seenIds = new Set<string>();
+          setDisplayProducts(restoredProducts.filter((product) => {
+            if (seenIds.has(product.id)) return false;
+            seenIds.add(product.id);
+            return true;
+          }));
+        } catch {
+          if (active) setDisplayProducts(normalizedProducts);
+        } finally {
+          if (active) setRestoringInitialPages(false);
+        }
+      };
+
+      void restoreEarlierPages();
+      return () => {
+        active = false;
+        if (initialRestoreKeyRef.current === restoreKey) initialRestoreKeyRef.current = null;
+      };
     }
 
+    setRestoringInitialPages(false);
     doSearch();
-  }, [currentPage, doSearch, isDefaultState, normalizedProducts, page, queryStateReady, totalPages, urlMatchesServerRender]);
+  }, [
+    currentPage,
+    doSearch,
+    filters,
+    normalizedBaseCollections,
+    normalizedEnforcedPriceRange,
+    normalizedProducts,
+    page,
+    pageSize,
+    queryStateReady,
+    requiredTag,
+    scopedCollection,
+    searchParams,
+    sort,
+    totalPages,
+    urlMatchesServerRender,
+  ]);
 
   // Safety net: if the URL page is beyond the last available page (e.g. a deep
   // link like /shop?page=5&chips=combo, or back/forward after a filter shrinks
@@ -506,7 +569,7 @@ export default function CollectionGridClient({
   );
 
   const handleLoadMore = useCallback(() => {
-    if (loading || loadingMore) return;
+    if (loading || loadingMore || restoringInitialPages) return;
     appendNextPageRef.current = true;
     setLoadingMore(true);
     setLoadMoreError(false);
@@ -521,7 +584,7 @@ export default function CollectionGridClient({
       appendNextPageRef.current = false;
       setLoadingMore(false);
     }
-  }, [currentPage, doSearch, filters, loadMoreError, loading, loadingMore, resolvedTotalPages, sort, syncUrlState]);
+  }, [currentPage, doSearch, filters, loadMoreError, loading, loadingMore, resolvedTotalPages, restoringInitialPages, sort, syncUrlState]);
 
   useEffect(() => {
     const sentinel = loadMoreSentinelRef.current;
@@ -604,7 +667,7 @@ export default function CollectionGridClient({
 
       {/* Delayed skeleton grid: only when fetch is genuinely slow (>350ms).
           Fast renders keep showing current products -> zero flash, max perf. */}
-      {showSkeleton ? (
+      {showSkeleton || restoringInitialPages ? (
         <div
           className="mt-8 grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 md:gap-6 pb-12 items-stretch auto-rows-fr"
           aria-hidden="true"
