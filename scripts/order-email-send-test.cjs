@@ -125,7 +125,11 @@ const orderEmail = loadTypeScriptWithMocks(
     // the actual fetch, resize and cid-rewrite against live catalogue images.
     "@/lib/email-thumbnail": loadTypeScriptWithMocks(
       path.join(process.cwd(), "src", "lib", "email-thumbnail.ts"),
-      { "server-only": {} },
+      {
+        "server-only": {},
+        "@/lib/imageUrl": { normalizeImageUrl: (value, fallback) => String(value || fallback || "") },
+        "@/lib/media": { MEDIA_BASE_URL: String(process.env.NEXT_PUBLIC_MEDIA_BASE_URL || "https://real-darkseagreen-squirrel-92.hostingersite.com") },
+      },
     ),
     "@/lib/delhiveryTracking": {
       buildDelhiveryTrackingUrl: (n) => `https://www.delhivery.com/track/package/${n}`,

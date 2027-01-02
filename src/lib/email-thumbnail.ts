@@ -30,10 +30,11 @@ const FETCH_TIMEOUT_MS = 6000;
 const MAX_SOURCE_BYTES = 8 * 1024 * 1024;
 
 /**
- * Thumbnail attachments are used by small reminder emails. Keep their payload
- * bounded; order confirmations use hosted product URLs instead of MIME parts.
+ * Thumbnail attachments are used by order confirmations and checkout
+ * reminders. Keep their payload bounded so larger orders do not create
+ * oversized messages.
  */
-const MAX_THUMBS = 8;
+const MAX_THUMBS = 16;
 
 /** Keeps the reminder email's embedded thumbnails small. */
 const MAX_TOTAL_BYTES = 900 * 1024;

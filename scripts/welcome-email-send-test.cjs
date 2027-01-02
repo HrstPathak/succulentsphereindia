@@ -107,7 +107,15 @@ const emailChrome = loadTypeScript(
 
 const welcomeTemplate = loadTypeScriptWithMocks(
   path.join(process.cwd(), "src", "lib", "email-templates", "welcomeEmail.ts"),
-  { "./emailChrome": emailChrome },
+  {
+    "./emailChrome": emailChrome,
+    "@/lib/media": {
+      mediaAsset: (assetPath) => {
+        const base = String(process.env.NEXT_PUBLIC_MEDIA_BASE_URL || "https://succulentsphere.com").replace(/\/+$/, "");
+        return `${base}/${String(assetPath || "").replace(/^\/+/, "")}`;
+      },
+    },
+  },
 );
 
 const welcomeAssets = loadTypeScriptWithMocks(

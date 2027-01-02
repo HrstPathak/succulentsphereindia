@@ -1,7 +1,7 @@
 import "server-only";
 
 import { getFirebaseDb } from "@/lib/firebase-admin";
-import { buildProductImageUrls } from "@/lib/email-thumbnail";
+import { buildProductThumbnails } from "@/lib/email-thumbnail";
 import { configuredEmailProvider, sendEmail } from "@/lib/email-sender";
 import { buildDelhiveryAppTrackingUrl } from "@/lib/delhiveryTracking";
 import { buildOrderStatusEmail } from "@/lib/email-templates/orderStatus";
@@ -32,10 +32,9 @@ export async function sendOrderConfirmationEmail(
 
   try {
     console.log(`[order-email] attempting send to customer: ${order.customerEmail} (order:${order.orderNumber})`);
-    // Keep product photos as public HTTPS URLs in the HTML. CID image parts
-    // render inline but Gmail exposes them in its attachment tray. External
-    // product images avoid MIME attachments and load through Gmail's proxy.
-    const productImages = buildProductImageUrls(order.items || []);
+    // Embed product photos in the message itself. Remote image URLs can be
+    // blocked by recipients' mail clients, leaving empty thumbnail boxes.
+    const productImages = await buildProductThumbnails(order.items || []);
     if (productImages.skipped) {
       console.warn(
         `[order-email] ${productImages.skipped} product image URL(s) missing (order:${order.orderNumber})`,
@@ -53,7 +52,7 @@ export async function sendOrderConfirmationEmail(
       subject: email.subject,
       html: email.html,
       text: email.text,
-      embedHostedIcons: false,
+      ...(productImages.attachments.length ? { inlineImages: productImages.attachments } : {}),
       idempotencyKey: `order-confirmation-${order.orderId}`,
     });
     console.log(`[order-email] sent to ${order.customerEmail}`, { orderId: order.orderId, provider: delivery.provider, id: delivery.id });
@@ -80,7 +79,7 @@ export async function sendOrderConfirmationEmail(
             subject: alert.subject,
             html: alert.html,
             text: alert.text,
-            embedHostedIcons: false,
+            ...(productImages.attachments.length ? { inlineImages: productImages.attachments } : {}),
             idempotencyKey: `order-admin-notify-${order.orderId}-${adminEmail}`,
           });
           await getFirebaseDb().collection("orders").doc(order.orderId).set(

@@ -53,9 +53,10 @@ const INLINE_ICON_FILES = new Set([
 const EMAIL_ASSET_ORIGIN = "https://real-darkseagreen-squirrel-92.hostingersite.com";
 const MAX_INLINE_ICON_BYTES = 64 * 1024;
 
-/** Embeds small brand icons so Outlook and other clients needn't fetch images. */
-async function inlineHostedIcons(message: EmailMessage): Promise<EmailMessage> {
-  const matches = [...message.html.matchAll(/https?:\/\/[^\s"'<>]+\/sites\/images\/email\/(icon-[a-z0-9-]+\.png)/gi)];
+/** Embeds small shared email assets so clients needn't fetch remote images. */
+async function inlineHostedAssets(message: EmailMessage): Promise<EmailMessage> {
+  const assetPattern = /https?:\/\/[^\s"'<>]+\/sites\/images\/email\/(icon-[a-z0-9-]+\.png)/gi;
+  const matches = [...message.html.matchAll(assetPattern)];
   const files = [...new Set(matches.map((match) => match[1]).filter((file) => INLINE_ICON_FILES.has(file)))];
   if (!files.length) return message;
 
@@ -116,7 +117,7 @@ export function configuredEmailProvider(): "resend" | "gmail" | null {
 }
 
 export async function sendEmail(message: EmailMessage): Promise<EmailDelivery> {
-  if (message.embedHostedIcons !== false) message = await inlineHostedIcons(message);
+  if (message.embedHostedIcons !== false) message = await inlineHostedAssets(message);
   const resendKey = String(process.env.RESEND_API_KEY || "").trim();
   const resendFrom = String(process.env.ORDER_EMAIL_FROM || "").trim();
   if (resendKey && resendFrom) {

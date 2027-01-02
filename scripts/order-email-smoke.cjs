@@ -54,14 +54,20 @@ const emailSender = {
   },
 };
 
-/** Stands in for public product-image URL preparation. */
+/** Stands in for inline product-image preparation. */
 const emailThumbnail = {
-  buildProductImageUrls: (items) => ({
+  buildProductThumbnails: async (items) => ({
     items: items.map((item) => ({
       ...item,
       image: /^https?:\/\//i.test(String(item?.image || "").trim())
-        ? String(item.image).trim()
+        ? `cid:thumb-${String(item.title || "item").toLowerCase()}`
         : "",
+    })),
+    attachments: items.filter((item) => /^https?:\/\//i.test(String(item?.image || "").trim())).map((item) => ({
+      cid: `thumb-${String(item.title || "item").toLowerCase()}`,
+      content: Buffer.from("mock image"),
+      contentType: "image/jpeg",
+      filename: `${String(item.title || "item").toLowerCase()}.jpg`,
     })),
     skipped: 0,
   }),
@@ -280,13 +286,14 @@ async function testCodConfirmationStatesTheSplit() {
   assert.match(message.text, /Paid now:\s*₹100\.00/);
   assert.match(message.text, /Due on delivery:\s*₹624\.00/);
 
-  // The plant photo stays hosted and is not added to the MIME attachments.
+  // Product photos are attached inline so clients that block remote images
+  // still render the item thumbnails.
   assert.ok(
-    message.html.includes('src="https://cdn.example.com/products/moonstone.jpg"'),
-    "the item row must use its public image URL",
+    /src="cid:/.test(message.html),
+    "the item row must use an inline image reference",
   );
-  assert.ok(!message.inlineImages?.length, "product photos must not be MIME attachments");
-  assert.equal(message.embedHostedIcons, false, "brand icons must remain hosted URLs too");
+  assert.ok(message.inlineImages?.length, "product photos must be attached inline");
+  assert.notEqual(message.embedHostedIcons, false, "brand icons must be embedded when available");
 
   // The admin copy tells the packer the same figure the agent will collect.
   // ADMIN_EMAILS drives that send, so it is set for the duration of this case

@@ -193,15 +193,15 @@ test("items with no image at all are left alone and cost no fetch", async () => 
   assert.equal(items[0].image, "");
 });
 
-test("the small reminder pipeline can embed 8 images within its limit", async () => {
+test("the email pipeline can embed a 14-item order within its image cap", async () => {
   serveOnly("p");
   const items = Array.from({ length: 14 }, (_, i) => ({
     title: `P${i}`,
     image: `https://cdn.example.com/p${i}.png`,
   }));
   const { attachments, skipped } = await buildProductThumbnails(items);
-  assert.equal(attachments.length, 8, "reminder images stay capped at 8");
-  assert.equal(skipped, 6, "overflow rows are reported as skipped");
+  assert.equal(attachments.length, 14, "all order thumbnails fit under the 16-image cap");
+  assert.equal(skipped, 0, "all reachable order thumbnails are embedded");
 });
 
 test("148 product rows use hosted images without creating MIME attachments", () => {
